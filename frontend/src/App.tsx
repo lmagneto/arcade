@@ -31,7 +31,6 @@ import {
   getPlatformReserve,
   getPlatformTransactions,
   issuePlatformCredits,
-  allocatePlatformCredits,
   login,
   loginMajorAccount,
   getMajorAccountSelf,
@@ -124,12 +123,8 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [issueAmount, setIssueAmount] = useState("");
   const [issueDescription, setIssueDescription] = useState("");
 
-  const [allocationAccountId, setAllocationAccountId] = useState("");
-  const [allocationAmount, setAllocationAmount] = useState("");
-  const [allocationDescription, setAllocationDescription] = useState("");
 
   const [issuingCredits, setIssuingCredits] = useState(false);
-  const [allocatingCredits, setAllocatingCredits] = useState(false);
   const [fundOwnerId, setFundOwnerId] = useState("");
   const [fundOwnerAmount, setFundOwnerAmount] = useState("");
   const [fundingOwner, setFundingOwner] = useState(false);
@@ -655,72 +650,6 @@ setPassword("");
   // ==========================================
   // Allocate reserve credits to a major account
   // ==========================================
-
-  async function handleAllocateCredits(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-
-    if (!allocationAccountId) {
-      setError(true);
-      setMessage("Select a major account.");
-      return;
-    }
-
-    if (
-      !/^\d+(\.\d{1,2})?$/.test(allocationAmount) ||
-      Number(allocationAmount) <= 0
-    ) {
-      setError(true);
-      setMessage("Enter an amount greater than zero with up to 2 decimal places.");
-      return;
-    }
-
-    if (!allocationDescription.trim()) {
-      setError(true);
-      setMessage("Enter a description for this allocation.");
-      return;
-    }
-
-    setAllocatingCredits(true);
-    setMessage("");
-    setError(false);
-
-    try {
-      const result = await allocatePlatformCredits(
-        accessToken,
-        allocationAccountId,
-        allocationAmount,
-        allocationDescription.trim(),
-      );
-
-      const reference = result.reference;
-
-      setAllocationAmount("");
-      setAllocationDescription("");
-      setMessage(`Credits allocated successfully. Reference: ${reference}`);
-
-      try {
-        await Promise.all([
-          loadPlatformFinance(accessToken),
-          loadPlatformAccounts(accessToken),
-        ]);
-      } catch {
-        setError(true);
-        setMessage(
-          `Credits were allocated successfully (Reference: ${reference}), but refreshing the dashboard failed. Use Refresh to reload the data.`,
-        );
-      }
-    } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to allocate virtual credits.",
-      );
-    } finally {
-      setAllocatingCredits(false);
-    }
-  }
-
 
   // ==========================================
   // Refresh data
