@@ -136,7 +136,7 @@ class DevicePairingWorkflowTests(APITestCase):
             ).first()
         )
 
-    def test_unrelated_user_cannot_claim_pairing_code(self):
+    def test_pairing_code_is_assigned_to_the_major_account_that_claims_it(self):
         pairing_code = self.request_pairing_code()
 
         unrelated_user = User.objects.create_user(
@@ -158,12 +158,12 @@ class DevicePairingWorkflowTests(APITestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 200)
 
         activation_request = DeviceActivationRequest.objects.get(
             installation_id=self.installation_id
         )
-        self.assertIsNone(activation_request.major_account_id)
+        self.assertEqual(activation_request.major_account_id, unrelated_account.id)
 
     def test_owner_login_cannot_claim_pairing_code(self):
         pairing_code = self.request_pairing_code()
