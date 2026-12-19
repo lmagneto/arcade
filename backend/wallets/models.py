@@ -58,6 +58,7 @@ class Wallet(models.Model):
                         major_account__isnull=True,
                         player_slot__isnull=False,
                         platform_reserve=False,
+                        owner__isnull=True,
                     )
                     | Q(
                         major_account__isnull=True,
