@@ -37,10 +37,14 @@ def transfer(source, destination, amount, key, actor, kind, description):
         return None, Response({"detail": "Insufficient available virtual credits."}, status=409)
     if destination.available_balance + amount >= MAX_AMOUNT:
         return None, Response({"detail": "Destination wallet balance limit exceeded."}, status=400)
-    tx = LedgerTransaction.objects.create(
-        idempotency_key=key, transaction_type=kind,
-        description=description[:255], created_by=actor,
-    )
+    try:
+        with transaction.atomic():
+            tx = LedgerTransaction.objects.create(
+                idempotency_key=key, transaction_type=kind,
+                description=description[:255], created_by=actor,
+            )
+    except IntegrityError:
+        return None, Response({"detail": "This request key has already been used."}, status=409)
     source.available_balance -= amount
     destination.available_balance += amount
     source.save(update_fields=["available_balance", "updated_at"])
