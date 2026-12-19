@@ -1813,6 +1813,31 @@ if (role === "PLATFORM_ADMIN") {
             <p className="transfer-note">Transfers are recorded in the ledger. You can only transfer between Major Accounts owned by your Owner account.</p>
           </aside>
         </section>
+        <section className="management-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">OWNER FINANCIAL AUDIT TRAIL</span><h2>Wallet transactions</h2></div>
+            <span className="slot-count">Latest {ownerTransactions.length}</span>
+          </div>
+          <p>Track platform funding into your Owner wallet, allocations to your Major Accounts, and transfers between your accounts.</p>
+          {ownerTransactions.length === 0 ? <p>No owner wallet transactions are available yet.</p> : (
+            <div className="transaction-table-wrap">
+              <table className="transaction-table">
+                <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Reference</th><th>Your ledger entries</th></tr></thead>
+                <tbody>{ownerTransactions.map((item)=>(
+                  <tr key={item.id}>
+                    <td>{new Date(item.created_at).toLocaleString()}</td>
+                    <td>{item.transaction_type}</td>
+                    <td>{item.description}</td>
+                    <td className="transaction-reference">{item.reference}</td>
+                    <td>{item.entries.map((entry,index)=>(
+                      <div key={`${item.id}-${index}`}><strong>{entry.direction}</strong> {entry.wallet_name}: {Number(entry.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                    ))}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
         <footer className="app-footer"><span>ARCADE</span><span>OWNER ACCOUNT MANAGEMENT</span></footer>
       </main>
     );
