@@ -1,6 +1,6 @@
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import AnonRateThrottle
@@ -49,18 +49,21 @@ class OwnerMajorAccountCredentialsView(APIView):
             password_validation.validate_password(password)
         except DjangoValidationError as exc:
             return Response({"detail": list(exc.messages)}, status=400)
-        with transaction.atomic():
-            if MajorAccountCredential.objects.filter(username__iexact=username.strip()).exclude(major_account=account).exists():
-                return Response({"detail": "That Major Account username is already in use."}, status=409)
-            credential, _ = MajorAccountCredential.objects.select_for_update().get_or_create(
-                major_account=account, defaults={"username": username.strip()}
-            )
-            credential.username = username.strip()
-            credential.set_password(password)
-            credential.must_change_password = False
-            credential.token_version += 1
-            credential.is_active = True
-            credential.save()
+        try:
+            with transaction.atomic():
+                if MajorAccountCredential.objects.filter(username__iexact=username.strip()).exclude(major_account=account).exists():
+                    return Response({"detail": "That Major Account username is already in use."}, status=409)
+                credential, _ = MajorAccountCredential.objects.select_for_update().get_or_create(
+                    major_account=account, defaults={"username": username.strip()}
+                )
+                credential.username = username.strip()
+                credential.set_password(password)
+                credential.must_change_password = False
+                credential.token_version += 1
+                credential.is_active = True
+                credential.save()
+        except IntegrityError:
+            return Response({"detail": "That Major Account username is already in use."}, status=409)
         return Response({"detail": "Major Account login credentials saved.", "username": credential.username}, status=200)
 
     def put(self, request, major_account_id):
