@@ -58,6 +58,7 @@ class OwnerMajorAccountCredentialsView(APIView):
             credential.username = username.strip()
             credential.set_password(password)
             credential.must_change_password = False
+            credential.token_version += 1
             credential.is_active = True
             credential.save()
         return Response({"detail": "Major Account login credentials saved.", "username": credential.username}, status=200)
@@ -80,7 +81,8 @@ class OwnerMajorAccountCredentialsView(APIView):
             return Response({"detail": list(exc.messages)}, status=400)
         credential.set_password(password)
         credential.must_change_password = False
-        credential.save(update_fields=["password", "must_change_password", "updated_at"])
+        credential.token_version += 1
+        credential.save(update_fields=["password", "must_change_password", "token_version", "updated_at"])
         return Response({"detail": "Major Account password reset successfully."})
 
 class OwnerCreateMajorAccountView(APIView):
