@@ -28,11 +28,11 @@ def request_key(request):
         return None
 
 def transfer(source, destination, amount, key, actor, kind, description):
-    if LedgerTransaction.objects.filter(idempotency_key=key).exists():
-        return None, Response({"detail": "This request key has already been used."}, status=409)
     wallets = {w.id: w for w in Wallet.objects.select_for_update().filter(
         id__in=[source.id, destination.id]).order_by("id")}
     source, destination = wallets[source.id], wallets[destination.id]
+    if LedgerTransaction.objects.filter(idempotency_key=key).exists():
+        return None, Response({"detail": "This request key has already been used."}, status=409)
     if source.available_balance < amount:
         return None, Response({"detail": "Insufficient available virtual credits."}, status=409)
     if destination.available_balance + amount >= MAX_AMOUNT:
@@ -87,6 +87,10 @@ class OwnerBetweenAccountsTransferView(APIView):
             return Response({"detail": "Major Account owner access is required."}, status=403)
         amount, key = amount_value(request.data.get("amount")), request_key(request)
         source_id, destination_id = request.data.get("source_major_account_id"), request.data.get("destination_major_account_id")
+        try:
+            source_id, destination_id = str(UUID(str(source_id))), str(UUID(str(destination_id)))
+        except (ValueError, TypeError, AttributeError):
+            return Response({"detail": "Valid source and destination Major Account IDs are required."}, status=400)
         if amount is None or key is None or source_id == destination_id:
             return Response({"detail": "Provide distinct Major Accounts, a positive amount and UUID idempotency_key."}, status=400)
         with transaction.atomic():
