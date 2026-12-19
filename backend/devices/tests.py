@@ -8,7 +8,7 @@ from rest_framework.test import APIClient, APITestCase
 from accounts.models import User
 from devices.models import DeviceActivationRequest, DeviceInstallation
 from devices.services.activation import _hash_code
-from tenants.models import MajorAccount
+from tenants.models import MajorAccount, MajorAccountCredential
 
 
 class DevicePairingWorkflowTests(APITestCase):
@@ -25,7 +25,15 @@ class DevicePairingWorkflowTests(APITestCase):
             status=MajorAccount.Status.ACTIVE,
         )
 
+        self.credential = MajorAccountCredential.objects.create(major_account=self.account, username="pairing-account")
+        self.credential.set_password("PairingAccountPassword123!")
+        self.credential.save()
         self.installation_id = str(uuid.uuid4())
+
+    def login_major_account(self):
+        response = self.client.post("/api/tenants/major-account/login/", {"username": "pairing-account", "password": "PairingAccountPassword123!"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + response.data["access"])
 
     def request_pairing_code(self):
         response = self.client.post(
@@ -36,7 +44,7 @@ class DevicePairingWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, 201)
         return response.data["pairing_code"]
 
-    def test_owner_can_approve_and_activate_pc(self):
+    def test_major_account_login_can_approve_and_activate_pc(self):
         pairing_code = self.request_pairing_code()
 
         activation_request = DeviceActivationRequest.objects.get(
@@ -49,7 +57,7 @@ class DevicePairingWorkflowTests(APITestCase):
         )
         self.assertIsNone(activation_request.major_account_id)
 
-        self.client.force_authenticate(user=self.owner)
+        self.login_major_account()
 
         claim_response = self.client.post(
             "/api/devices/pairing-requests/claim/",
@@ -113,7 +121,7 @@ class DevicePairingWorkflowTests(APITestCase):
         )
         activation_request.save(update_fields=["expires_at"])
 
-        self.client.force_authenticate(user=self.owner)
+        self.login_major_account()
 
         response = self.client.post(
             "/api/devices/pairing-requests/claim/",
@@ -137,7 +145,12 @@ class DevicePairingWorkflowTests(APITestCase):
             role=User.Role.MAJOR_OWNER,
         )
 
-        self.client.force_authenticate(user=unrelated_user)
+        unrelated_account = MajorAccount.objects.create(name="Other Account", owner=unrelated_user)
+        unrelated_credential = MajorAccountCredential.objects.create(major_account=unrelated_account, username="unrelated-account")
+        unrelated_credential.set_password("OtherAccountPassword123!")
+        unrelated_credential.save()
+        login = self.client.post("/api/tenants/major-account/login/", {"username": "unrelated-account", "password": "OtherAccountPassword123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + login.data["access"])
 
         response = self.client.post(
             "/api/devices/pairing-requests/claim/",
@@ -152,22 +165,18 @@ class DevicePairingWorkflowTests(APITestCase):
         )
         self.assertIsNone(activation_request.major_account_id)
 
-    def test_owner_with_temporary_password_cannot_claim_pairing_code(self):
-        self.owner.must_change_password = True
-        self.owner.save(update_fields=["must_change_password"])
+    def test_owner_login_cannot_claim_pairing_code(self):
+        pairing_code = self.request_pairing_code()
         self.client.force_authenticate(user=self.owner)
-
         response = self.client.post(
             "/api/devices/pairing-requests/claim/",
-            {"pairing_code": "UNUSED-CODE"},
+            {"pairing_code": pairing_code},
             format="json",
         )
+        self.assertNotEqual(response.status_code, 200)
+        activation_request = DeviceActivationRequest.objects.get(installation_id=self.installation_id)
+        self.assertIsNone(activation_request.major_account_id)
 
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(
-            response.data["detail"],
-            "You must change your temporary password before continuing.",
-        )
 
 
 class DeviceActivationPermissionTests(APITestCase):
