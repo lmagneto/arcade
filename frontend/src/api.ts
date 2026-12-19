@@ -575,6 +575,8 @@ export function getMajorAccountSelfTransactions(accessToken: string): Promise<Ma
 export interface OwnerManagedAccount {
   id: string;
   name: string;
+  status: string;
+  wallet_balance: string;
   username: string | null;
   credentials_configured: boolean;
   is_active: boolean;
