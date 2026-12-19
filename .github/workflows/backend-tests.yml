@@ -35,6 +35,7 @@ jobs:
       DB_PASSWORD: arcade
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
+      DB_SSLMODE: disable
       ALLOWED_HOSTS: localhost,127.0.0.1
     steps:
       - uses: actions/checkout@v4
