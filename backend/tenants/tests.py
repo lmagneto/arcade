@@ -58,3 +58,21 @@ class MajorAccountIdentityTests(APITestCase):
         account = MajorAccount.objects.get(pk=response.data["id"])
         self.assertEqual(account.owner, self.owner)
         self.assertTrue(Wallet.objects.filter(major_account=account).exists())
+
+    def test_owner_account_list_includes_only_owned_account_balances(self):
+        self.account_wallet = Wallet.objects.get(major_account=self.account)
+        self.account_wallet.available_balance = "125.50"
+        self.account_wallet.save(update_fields=["available_balance"])
+        other_owner = User.objects.create_user(username="other-owner", password="OtherPassword123!", role=User.Role.MAJOR_OWNER)
+        other_account = MajorAccount.objects.create(name="Other Owner Account", owner=other_owner)
+        Wallet.objects.create(major_account=other_account, available_balance="999.00")
+
+        owner_login = self.client.post("/api/token/", {"username": "owner-login", "password": "OwnerPassword123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + owner_login.data["access"])
+        response = self.client.get("/api/tenants/owner/major-accounts/credentials/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["accounts"]), 1)
+        self.assertEqual(response.data["accounts"][0]["id"], str(self.account.id))
+        self.assertEqual(response.data["accounts"][0]["wallet_balance"], "125.50")
+        self.assertEqual(response.data["accounts"][0]["status"], self.account.status)
