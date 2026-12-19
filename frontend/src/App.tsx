@@ -46,7 +46,9 @@ import {
 function App() {
   // Authentication
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");\n  const [loginMode, setLoginMode] = useState<"OWNER" | "MAJOR_ACCOUNT">(() => (localStorage.getItem("arcade_principal_type") as "OWNER" | "MAJOR_ACCOUNT") || "OWNER");\n  const [principalType, setPrincipalType] = useState(() => localStorage.getItem("arcade_principal_type") || "OWNER");
+  const [password, setPassword] = useState("");
+  const [loginMode, setLoginMode] = useState<"OWNER" | "MAJOR_ACCOUNT">(() => (localStorage.getItem("arcade_principal_type") as "OWNER" | "MAJOR_ACCOUNT") || "OWNER");
+  const [principalType, setPrincipalType] = useState(() => localStorage.getItem("arcade_principal_type") || "OWNER");
 const [accessToken, setAccessToken] = useState(
   () => localStorage.getItem("arcade_access") || "",
 );
@@ -231,7 +233,8 @@ useEffect(() => {
 
   async function restoreSession() {
     const savedRefresh = localStorage.getItem("arcade_refresh");
-    const savedRole = localStorage.getItem("arcade_role");\n    const savedPrincipal = localStorage.getItem("arcade_principal_type") || "OWNER";
+    const savedRole = localStorage.getItem("arcade_role");
+    const savedPrincipal = localStorage.getItem("arcade_principal_type") || "OWNER";
 
     if (!savedRefresh || !savedRole) {
       setAuthInitializing(false);
@@ -247,7 +250,8 @@ useEffect(() => {
       localStorage.setItem("arcade_access", result.access);
       setAccessToken(result.access);
       setRefreshToken(savedRefresh);
-      setRole(savedRole);\n      setPrincipalType(savedPrincipal);
+      setRole(savedRole);
+      setPrincipalType(savedPrincipal);
 
       const passwordChangeRequired =
         localStorage.getItem("arcade_must_change_password") === "true";
@@ -277,7 +281,9 @@ useEffect(() => {
 
         localStorage.removeItem("arcade_access");
         localStorage.removeItem("arcade_refresh");
-        localStorage.removeItem("arcade_role");\n  localStorage.removeItem("arcade_principal_type");\n        localStorage.removeItem("arcade_principal_type");
+        localStorage.removeItem("arcade_role");
+  localStorage.removeItem("arcade_principal_type");
+        localStorage.removeItem("arcade_principal_type");
         localStorage.removeItem("arcade_must_change_password");
 
         setAccessToken("");
@@ -319,15 +325,19 @@ useEffect(() => {
     clearTemporaryPassword();
 
     try {
-      const result = loginMode === "MAJOR_ACCOUNT"\n        ? await loginMajorAccount(username.trim(), password)\n        : await login(username.trim(), password);
+      const result = loginMode === "MAJOR_ACCOUNT"
+        ? await loginMajorAccount(username.trim(), password)
+        : await login(username.trim(), password);
 
 setAccessToken(result.access);
 setRefreshToken(result.refresh);
-setRole("role" in result ? result.role : "MAJOR_ACCOUNT");\nsetPrincipalType(loginMode);
+setRole("role" in result ? result.role : "MAJOR_ACCOUNT");
+setPrincipalType(loginMode);
 
 localStorage.setItem("arcade_access", result.access);
 localStorage.setItem("arcade_refresh", result.refresh);
-localStorage.setItem("arcade_role", "role" in result ? result.role : "MAJOR_ACCOUNT");\nlocalStorage.setItem("arcade_principal_type", loginMode);
+localStorage.setItem("arcade_role", "role" in result ? result.role : "MAJOR_ACCOUNT");
+localStorage.setItem("arcade_principal_type", loginMode);
 localStorage.setItem(
   "arcade_must_change_password",
   String(result.must_change_password),
@@ -1111,7 +1121,14 @@ function DashboardSidebar({
             Sign in to manage your account and virtual credits.
           </p>
 
-          <form onSubmit={handleLogin} className="management-form">\n            <label className="credential-field">\n              Sign-in type\n              <select value={loginMode} onChange={(event) => setLoginMode(event.target.value as "OWNER" | "MAJOR_ACCOUNT")}>\n                <option value="OWNER">Major Account Owner</option>\n                <option value="MAJOR_ACCOUNT">Major Account</option>\n              </select>\n            </label>
+          <form onSubmit={handleLogin} className="management-form">
+            <label className="credential-field">
+              Sign-in type
+              <select value={loginMode} onChange={(event) => setLoginMode(event.target.value as "OWNER" | "MAJOR_ACCOUNT")}>
+                <option value="OWNER">Major Account Owner</option>
+                <option value="MAJOR_ACCOUNT">Major Account</option>
+              </select>
+            </label>
             <label className="credential-field">
               Username
               <input
