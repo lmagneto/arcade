@@ -608,3 +608,7 @@ export function transferOwnerAccounts(token: string, sourceId: string, destinati
 export function getMajorAccountSelfTransactions(token: string): Promise<MajorAccountTransactionsResponse> {
   return apiRequest("/wallets/major-account/transactions/", {}, token);
 }
+
+export function fundPlatformOwnerWallet(token: string, ownerId: number, amount: string): Promise<OwnerTransferResponse> {
+  return apiRequest("/wallets/platform/owners/fund/", {method:"POST",body:JSON.stringify({owner_id:ownerId,amount,idempotency_key:crypto.randomUUID()})}, token);
+}
