@@ -1038,7 +1038,7 @@ function DashboardSidebar({
         <div className="brand-mark">A</div>
         <div>
           <strong>ARCADE</strong>
-          <span>{role === "PLATFORM_ADMIN" ? "PLATFORM ADMIN" : "MAJOR OWNER"}</span>
+          <span>{role === "PLATFORM_ADMIN" ? "PLATFORM ADMIN" : role === "MAJOR_ACCOUNT" ? "MAJOR ACCOUNT" : "MAJOR OWNER"}</span>
         </div>
       </div>
 
