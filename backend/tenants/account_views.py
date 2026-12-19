@@ -80,3 +80,22 @@ class OwnerMajorAccountCredentialsView(APIView):
         credential.must_change_password = False
         credential.save(update_fields=["password", "must_change_password", "updated_at"])
         return Response({"detail": "Major Account password reset successfully."})
+
+class OwnerCreateMajorAccountView(APIView):
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+    def post(self, request):
+        if getattr(request.user, "role", None) != "MAJOR_OWNER":
+            return Response({"detail": "Major Account owner access is required."}, status=403)
+        name = request.data.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 150:
+            return Response({"detail": "A Major Account name of at most 150 characters is required."}, status=400)
+        with transaction.atomic():
+            account = MajorAccount.objects.create(name=name.strip(), owner=request.user)
+            from wallets.models import Wallet
+            wallet = Wallet.objects.create(major_account=account)
+            Wallet.objects.get_or_create(owner=request.user)
+        return Response({
+            "id": str(account.id), "name": account.name,
+            "status": account.status, "wallet_balance": str(wallet.available_balance),
+            "credentials_configured": False,
+        }, status=201)
