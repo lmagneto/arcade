@@ -601,6 +601,10 @@ export function resetOwnerMajorAccountPassword(token: string, accountId: string,
 export function getOwnerWallet(token: string): Promise<OwnerWalletResponse> {
   return apiRequest("/wallets/owner/wallet/", {}, token);
 }
+
+export function getOwnerTransactions(token: string, limit = 50): Promise<PlatformTransactionsResponse> {
+  return apiRequest(`/wallets/owner/transactions/?limit=${encodeURIComponent(String(limit))}`, {}, token);
+}
 export function allocateOwnerFunds(token: string, accountId: string, amount: string): Promise<OwnerTransferResponse> {
   return apiRequest("/wallets/owner/wallet/allocate/", {method:"POST",body:JSON.stringify({major_account_id:accountId,amount,idempotency_key:crypto.randomUUID()})}, token);
 }
