@@ -1542,6 +1542,15 @@ if (role === "PLATFORM_ADMIN") {
 
             </form>
           </aside>
+          <aside className="management-panel transfer-panel">
+            <div className="panel-heading"><div><span className="eyebrow">OWNER FUNDING</span><h2>Fund Owner wallet</h2></div><Wallet size={20}/></div>
+            <p>Transfer credits from the platform reserve to an Owner wallet. The Owner can then distribute them to their own Major Accounts.</p>
+            <form onSubmit={handleFundOwnerWallet} className="management-form">
+              <label className="credential-field">Major Account Owner<select value={fundOwnerId} onChange={(event)=>setFundOwnerId(event.target.value)} required disabled={fundingOwner || loading}><option value="">Select owner</option>{Array.from(new Map(platformAccounts.map((account)=>[account.owner_id,account])).values()).map((account)=><option key={account.owner_id} value={String(account.owner_id)}>{account.owner_username}</option>)}</select></label>
+              <label className="credential-field">Amount<input type="number" min="0.01" step="0.01" value={fundOwnerAmount} onChange={(event)=>setFundOwnerAmount(event.target.value)} required placeholder="e.g. 1000.00" disabled={fundingOwner || loading}/></label>
+              <button className="primary-button" type="submit" disabled={fundingOwner || loading || !fundOwnerId || !fundOwnerAmount}>{fundingOwner?"Funding...":"Fund Owner wallet"}</button>
+            </form>
+          </aside>
         </section>
   </>
 )}
