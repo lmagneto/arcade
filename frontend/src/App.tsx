@@ -470,6 +470,13 @@ setPassword("");
     try {
       await changePassword(accessToken, currentPassword, newPassword, principalType === "MAJOR_ACCOUNT" ? "MAJOR_ACCOUNT" : "OWNER");
 
+      // Password changes invalidate the current token family. Do not leave a
+      // stale refresh token behind for session restoration to reuse.
+      localStorage.removeItem("arcade_access");
+      localStorage.removeItem("arcade_refresh");
+      localStorage.removeItem("arcade_role");
+      localStorage.removeItem("arcade_must_change_password");
+      setRefreshToken("");
       setAccessToken("");
       setRole("");
       setMustChangePassword(false);
