@@ -150,6 +150,19 @@ class OwnerWalletFlowTests(TestCase):
         major_account_on_owner_api = self.client.get("/api/wallets/owner/wallet/")
         self.assertEqual(major_account_on_owner_api.status_code, 401)
 
+    def test_platform_cannot_bypass_owner_wallet_with_direct_allocation(self):
+        self.authenticate(self.admin)
+        response = self.post("/api/wallets/platform/allocate/", {
+            "major_account_id": str(self.account_a.pk), "amount": "10.00",
+            "idempotency_key": str(uuid.uuid4()),
+        })
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Fund the Major Account Owner wallet first", response.data["detail"])
+        self.reserve.refresh_from_db()
+        self.wallet_a.refresh_from_db()
+        self.assertEqual(self.reserve.available_balance, Decimal("500.00"))
+        self.assertEqual(self.wallet_a.available_balance, Decimal("20.00"))
+
     def test_platform_funding_rejects_non_admin_owner(self):
         self.authenticate(self.owner)
         response = self.post("/api/wallets/platform/owners/fund/", {
