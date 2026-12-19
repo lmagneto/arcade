@@ -1886,8 +1886,7 @@ if (role === "PLATFORM_ADMIN") {
         </div>
 
         <p>
-          Open ARCADE on the Windows PC and enter the pairing code
-          displayed on its screen below.
+          Enter the pairing code displayed on the Windows PC to link it to this Major Account.
         </p>
 
         <form onSubmit={handleLinkPC} className="connect-form">
@@ -1916,7 +1915,7 @@ if (role === "PLATFORM_ADMIN") {
             type="submit"
             disabled={linkingPC || pairingCode.length !== 8}
           >
-            {linkingPC ? "Linking PC..." : "Approve and link PC"}
+            {linkingPC ? "Linking PC..." : "Link this PC"}
           </button>
         </form>
       </section>
