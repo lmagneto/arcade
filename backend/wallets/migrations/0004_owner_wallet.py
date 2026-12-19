@@ -14,12 +14,6 @@ class Migration(migrations.Migration):
             model_name='wallet', name='owner',
             field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='owner_wallet', to=settings.AUTH_USER_MODEL),
         ),
-        migrations.RunPython(
-            lambda apps, schema_editor: [
-                apps.get_model('wallets', 'Wallet').objects.get_or_create(owner_id=owner_id)
-                for owner_id in apps.get_model('accounts', 'User').objects.filter(role='MAJOR_OWNER').values_list('id', flat=True)
-            ], migrations.RunPython.noop,
-        ),
         migrations.AddConstraint(
             model_name='wallet',
             constraint=models.CheckConstraint(
@@ -42,4 +36,11 @@ class Migration(migrations.Migration):
                 ('OWNER_TRANSFER','Owner transfer between Major Accounts'),
             ]),
         ),
+        migrations.RunPython(
+            lambda apps, schema_editor: [
+                apps.get_model('wallets', 'Wallet').objects.get_or_create(owner_id=owner_id)
+                for owner_id in apps.get_model('accounts', 'User').objects.filter(role='MAJOR_OWNER').values_list('id', flat=True)
+            ], migrations.RunPython.noop,
+        ),,
+
     ]
