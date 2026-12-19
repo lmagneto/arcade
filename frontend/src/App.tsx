@@ -1933,8 +1933,8 @@ if (role === "PLATFORM_ADMIN") {
         <div className="management-panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">YOUR ACCOUNTS</span>
-              <h2>Select major account</h2>
+              <span className="eyebrow">ACCOUNT OVERVIEW</span>
+              <h2>Your Major Account</h2>
             </div>
           </div>
 
