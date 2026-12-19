@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 from accounts.models import User
-from tenants.models import MajorAccount, MajorAccountCredential
-from wallets.models import Wallet
+from tenants.models import MajorAccount, MajorAccountCredential, PlayerSlot
+from wallets.models import Wallet, LedgerTransaction, LedgerEntry
 
 class MajorAccountIdentityTests(APITestCase):
     def setUp(self):
@@ -58,6 +58,118 @@ class MajorAccountIdentityTests(APITestCase):
         account = MajorAccount.objects.get(pk=response.data["id"])
         self.assertEqual(account.owner, self.owner)
         self.assertTrue(Wallet.objects.filter(major_account=account).exists())
+
+
+    def test_major_account_dashboard_scopes_players_transfers_and_ledger(self):
+        self.account_wallet = Wallet.objects.get(major_account=self.account)
+        self.account_wallet.available_balance = "100.00"
+        self.account_wallet.save(update_fields=["available_balance"])
+
+        own_slot = PlayerSlot.objects.create(
+            major_account=self.account,
+            slot_number=1,
+            status=PlayerSlot.Status.ACTIVE,
+        )
+        own_player_wallet = Wallet.objects.create(
+            player_slot=own_slot,
+            available_balance="5.00",
+        )
+
+        other_owner = User.objects.create_user(
+            username="foreign-owner",
+            password="ForeignPassword123!",
+            role=User.Role.MAJOR_OWNER,
+        )
+        other_account = MajorAccount.objects.create(
+            name="Foreign Account",
+            owner=other_owner,
+        )
+        foreign_slot = PlayerSlot.objects.create(
+            major_account=other_account,
+            slot_number=1,
+            status=PlayerSlot.Status.ACTIVE,
+        )
+        foreign_wallet = Wallet.objects.create(
+            player_slot=foreign_slot,
+            available_balance="900.00",
+        )
+
+        foreign_tx = LedgerTransaction.objects.create(
+            idempotency_key="foreign-ledger-" + __import__("uuid").uuid4().hex,
+            transaction_type=LedgerTransaction.TransactionType.ALLOCATION,
+            description="Foreign account activity",
+            created_by=other_owner,
+        )
+        LedgerEntry.objects.create(
+            transaction=foreign_tx,
+            wallet=foreign_wallet,
+            direction=LedgerEntry.Direction.CREDIT,
+            amount="900.00",
+        )
+
+        login = self.client.post(
+            "/api/tenants/major-account/login/",
+            {"username": "independent-login", "password": "AccountPassword123!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + login.data["access"])
+
+        players = self.client.get("/api/wallets/major-account/players/")
+        self.assertEqual(players.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in players.data["players"]],
+            [str(own_slot.id)],
+        )
+
+        foreign_transfer = self.client.post(
+            f"/api/wallets/major-account/players/{foreign_slot.id}/transfer/",
+            {
+                "direction": "CREDIT",
+                "amount": "1.00",
+                "idempotency_key": str(__import__("uuid").uuid4()),
+            },
+            format="json",
+        )
+        self.assertEqual(foreign_transfer.status_code, 404)
+
+        transfer = self.client.post(
+            f"/api/wallets/major-account/players/{own_slot.id}/transfer/",
+            {
+                "direction": "CREDIT",
+                "amount": "25.00",
+                "idempotency_key": str(__import__("uuid").uuid4()),
+            },
+            format="json",
+        )
+        self.assertEqual(transfer.status_code, 200)
+        self.assertEqual(transfer.data["major_account_balance"], "75.00")
+        self.assertEqual(transfer.data["player_balance"], "30.00")
+
+        ledger = self.client.get("/api/wallets/major-account/transactions/")
+        self.assertEqual(ledger.status_code, 200)
+        self.assertEqual(len(ledger.data["transactions"]), 1)
+        transaction = ledger.data["transactions"][0]
+        self.assertEqual(transaction["description"], "Credit to Player 1")
+        self.assertEqual(
+            {entry["wallet_id"] for entry in transaction["entries"]},
+            {str(self.account_wallet.id), str(own_player_wallet.id)},
+        )
+        self.assertNotIn(
+            str(foreign_tx.id),
+            {item["id"] for item in ledger.data["transactions"]},
+        )
+
+    def test_owner_token_cannot_access_major_account_self_dashboard(self):
+        owner_login = self.client.post(
+            "/api/token/",
+            {"username": "owner-login", "password": "OwnerPassword123!"},
+            format="json",
+        )
+        self.assertEqual(owner_login.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + owner_login.data["access"])
+        response = self.client.get("/api/wallets/major-account/me/")
+        self.assertEqual(response.status_code, 401)
 
     def test_owner_account_list_includes_only_owned_account_balances(self):
         self.account_wallet = Wallet.objects.get(major_account=self.account)
