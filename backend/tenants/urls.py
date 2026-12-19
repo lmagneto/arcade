@@ -1,12 +1,13 @@
 from django.urls import path
 
-from tenants.account_views import MajorAccountLoginView, OwnerMajorAccountCredentialsView
+from tenants.account_views import MajorAccountLoginView, OwnerMajorAccountCredentialsView, OwnerCreateMajorAccountView
 from tenants.views import (
     PlatformMajorAccountListCreateView,
     ResetMajorOwnerPasswordView,
 )
 
 urlpatterns = [
+    path('owner/major-accounts/create/', OwnerCreateMajorAccountView.as_view(), name='owner-create-major-account'),
     path('major-account/login/', MajorAccountLoginView.as_view(), name='major-account-login'),
     path('owner/major-accounts/credentials/', OwnerMajorAccountCredentialsView.as_view(), name='owner-major-account-credentials'),
     path('owner/major-accounts/<uuid:major_account_id>/credentials/', OwnerMajorAccountCredentialsView.as_view(), name='owner-major-account-credential-detail'),
