@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import PasswordChangeComplete
@@ -13,6 +14,7 @@ from tenants.authentication import MajorAccountJWTAuthentication
 class MajorAccountLoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [AnonRateThrottle]
     def post(self, request):
         serializer = MajorAccountLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
