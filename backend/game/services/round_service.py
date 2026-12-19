@@ -1,6 +1,6 @@
 
 import secrets
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_UP
 
 from django.db import transaction
 from django.utils import timezone
@@ -11,6 +11,8 @@ from game.models import GameRound
 MIN_CRASH_MULTIPLIER = Decimal("1.0100")
 MAX_CRASH_MULTIPLIER = Decimal("100.0000")
 MULTIPLIER_PRECISION = Decimal("0.0001")
+# Display multiplier increases by approximately 0.01x every 0.05 seconds.
+MULTIPLIER_GROWTH_PER_SECOND = Decimal("0.2000")
 
 
 
@@ -156,7 +158,7 @@ def get_display_multiplier(game_round):
     # Increase the display multiplier without exceeding the
     # predetermined crash point.
     multiplier = Decimal("1.0000") + (
-        elapsed * Decimal("0.7000")
+        elapsed * MULTIPLIER_GROWTH_PER_SECOND
     )
 
     multiplier = multiplier.quantize(
@@ -239,7 +241,7 @@ def seconds_until_crash(game_round):
 
     elapsed_seconds = (
         game_round.final_multiplier - Decimal("1.0000")
-    ) / Decimal("0.7000")
+    ) / MULTIPLIER_GROWTH_PER_SECOND
 
     return max(
         0,
