@@ -1,6 +1,7 @@
 
 from django.urls import path
 
+from wallets.owner_wallet_views import OwnerWalletView, OwnerMajorAccountTransferView, OwnerBetweenAccountsTransferView, PlatformOwnerFundingView
 from wallets.views import (
     MajorAccountListView,
     PlayerSlotListView,
@@ -14,6 +15,10 @@ from wallets.views import (
 )
 
 urlpatterns = [
+    path('owner/wallet/', OwnerWalletView.as_view(), name='owner-wallet'),
+    path('owner/wallet/allocate/', OwnerMajorAccountTransferView.as_view(), name='owner-major-account-allocation'),
+    path('owner/accounts/transfer/', OwnerBetweenAccountsTransferView.as_view(), name='owner-major-account-transfer'),
+    path('platform/owners/fund/', PlatformOwnerFundingView.as_view(), name='platform-owner-funding'),
     path(
         "major-accounts/",
         MajorAccountListView.as_view(),
