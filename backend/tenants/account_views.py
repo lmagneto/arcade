@@ -10,6 +10,7 @@ from accounts.permissions import PasswordChangeComplete
 from tenants.models import MajorAccount, MajorAccountCredential
 from tenants.serializers import MajorAccountLoginSerializer
 from tenants.authentication import MajorAccountJWTAuthentication
+from wallets.models import Wallet
 
 class MajorAccountLoginView(APIView):
     authentication_classes = []
@@ -26,8 +27,10 @@ class OwnerMajorAccountCredentialsView(APIView):
         if getattr(request.user, "role", None) != "MAJOR_OWNER":
             return Response({"detail": "Major Account owner access is required."}, status=403)
         accounts = MajorAccount.objects.filter(owner=request.user).select_related("credentials").order_by("name")
+        balances = dict(Wallet.objects.filter(major_account__owner=request.user).values_list("major_account_id", "available_balance"))
         return Response({"accounts": [{
-            "id": str(a.id), "name": a.name,
+            "id": str(a.id), "name": a.name, "status": a.status,
+            "wallet_balance": str(balances.get(a.id, 0)),
             "username": a.credentials.username if hasattr(a, "credentials") else None,
             "credentials_configured": hasattr(a, "credentials"),
             "is_active": a.credentials.is_active if hasattr(a, "credentials") else False,
