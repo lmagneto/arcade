@@ -35,6 +35,7 @@ import {
   loginMajorAccount,
   getMajorAccountSelf,
   getMajorAccountSelfPlayers,
+  getMajorAccountSelfTransactions,
   transferMajorAccountSelfPlayer,
   getOwnerAccounts,
   getOwnerWallet,
@@ -140,6 +141,7 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [accounts, setAccounts] = useState<MajorAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [players, setPlayers] = useState<ManagedPlayer[]>([]);
+  const [majorAccountTransactions, setMajorAccountTransactions] = useState<PlatformTransaction[]>([]);
   const [selectedPlayerId, setSelectedPlayerId] = useState("");
   const [direction, setDirection] = useState<"CREDIT" | "DEBIT">("CREDIT");
   const [amount, setAmount] = useState("");
@@ -203,12 +205,16 @@ const [linkingPC, setLinkingPC] = useState(false);
 
   async function loadAccounts(token: string) {
     if (principalType === "MAJOR_ACCOUNT" || loginMode === "MAJOR_ACCOUNT") {
-      const account = await getMajorAccountSelf(token);
+      const [account, playerResult, transactionResult] = await Promise.all([
+        getMajorAccountSelf(token),
+        getMajorAccountSelfPlayers(token),
+        getMajorAccountSelfTransactions(token),
+      ]);
       setAccounts([account]);
       setSelectedAccountId(account.id);
-      const playerResult = await getMajorAccountSelfPlayers(token);
       setPlayers(playerResult.players);
       setSelectedPlayerId(playerResult.players.find((p) => p.status === "ACTIVE")?.id ?? "");
+      setMajorAccountTransactions(transactionResult.transactions);
       return;
     }
     const [accountResult, walletResult, transactionResult] = await Promise.all([
@@ -1932,36 +1938,16 @@ if (role === "PLATFORM_ADMIN") {
             </div>
           </div>
 
-          {accounts.length === 0 ? (
-            <p>No major accounts are assigned to this user.</p>
-          ) : (
-            <div className="account-list">
-              {accounts.map((account) => (
-                <button
-                  key={account.id}
-                  type="button"
-                  className={`account-row ${
-                    selectedAccountId === account.id ? "selected" : ""
-                  }`}
-                  onClick={() => handleAccountChange(account.id)}
-                  disabled={loading || transferring}
-                >
-                  <span className="account-icon">
-                    <Wallet size={20} />
-                  </span>
-
-                  <span className="account-details">
-                    <strong>{account.name}</strong>
-                    <small>{account.status}</small>
-                  </span>
-
-                  <span className="account-balance">
-                    {account.wallet_balance}
-                  </span>
-                </button>
-              ))}
+          {selectedAccount ? (
+            <div className="account-row selected" aria-label="Signed-in Major Account">
+              <span className="account-icon"><Wallet size={20} /></span>
+              <span className="account-details">
+                <strong>{selectedAccount.name}</strong>
+                <small>{selectedAccount.status} · Signed in with this account's credentials</small>
+              </span>
+              <span className="account-balance">{Number(selectedAccount.wallet_balance).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<small>Credits</small></span>
             </div>
-          )}
+          ) : <p>Unable to load this Major Account.</p>}
 
           <div className="panel-heading players-heading">
             <div>
@@ -2152,6 +2138,31 @@ if (role === "PLATFORM_ADMIN") {
 
 
 
+      <section className="management-panel">
+        <div className="panel-heading">
+          <div><span className="eyebrow">ACCOUNT AUDIT TRAIL</span><h2>Recent transactions</h2></div>
+          <span className="slot-count">Latest {majorAccountTransactions.length}</span>
+        </div>
+        <p>Transactions for this Major Account and its player wallets only.</p>
+        {majorAccountTransactions.length === 0 ? <p>No transactions are available yet.</p> : (
+          <div className="transaction-table-wrap">
+            <table className="transaction-table">
+              <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Reference</th><th>Account entries</th></tr></thead>
+              <tbody>{majorAccountTransactions.map((item)=>(
+                <tr key={item.id}>
+                  <td>{new Date(item.created_at).toLocaleString()}</td>
+                  <td>{item.transaction_type}</td>
+                  <td>{item.description}</td>
+                  <td className="transaction-reference">{item.reference}</td>
+                  <td>{item.entries.map((entry,index)=>(
+                    <div key={`${item.id}-${index}`}><strong>{entry.direction}</strong> {entry.wallet_name}: {Number(entry.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                  ))}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <footer className="app-footer">
         <span>ARCADE </span>
         <span>POWERED BY MDMIT 2026</span>
