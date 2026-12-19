@@ -33,6 +33,18 @@ import {
   issuePlatformCredits,
   allocatePlatformCredits,
   login,
+  loginMajorAccount,
+  getMajorAccountSelf,
+  getMajorAccountSelfPlayers,
+  transferMajorAccountSelfPlayer,
+  getOwnerAccounts,
+  getOwnerWallet,
+  createOwnerMajorAccount,
+  saveOwnerMajorAccountCredentials,
+  resetOwnerMajorAccountPassword,
+  allocateOwnerFunds,
+  transferOwnerAccounts,
+  type OwnerManagedAccount,
   resetMajorOwnerPassword,
   transferPlayerCredits,
   type MajorAccount,
@@ -133,6 +145,17 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [amount, setAmount] = useState("");
   const [transferring, setTransferring] = useState(false);
   const [pairingCode, setPairingCode] = useState("");
+  const [ownerAccounts, setOwnerAccounts] = useState<OwnerManagedAccount[]>([]);
+  const [ownerWallet, setOwnerWallet] = useState<{available_balance:string;reserved_balance:string} | null>(null);
+  const [ownerAccountName, setOwnerAccountName] = useState("");
+  const [ownerSelectedAccountId, setOwnerSelectedAccountId] = useState("");
+  const [credentialUsername, setCredentialUsername] = useState("");
+  const [credentialPassword, setCredentialPassword] = useState("");
+  const [ownerTransferAmount, setOwnerTransferAmount] = useState("");
+  const [ownerTransferMode, setOwnerTransferMode] = useState<"ALLOCATE"|"BETWEEN">("ALLOCATE");
+  const [ownerSourceId, setOwnerSourceId] = useState("");
+  const [ownerDestinationId, setOwnerDestinationId] = useState("");
+  const [ownerBusy, setOwnerBusy] = useState(false);
 const [linkingPC, setLinkingPC] = useState(false);
   const selectedAccount = accounts.find(
     (account) => account.id === selectedAccountId,
@@ -180,21 +203,19 @@ const [linkingPC, setLinkingPC] = useState(false);
   async function loadAccounts(token: string) {
     if (principalType === "MAJOR_ACCOUNT" || loginMode === "MAJOR_ACCOUNT") {
       const account = await getMajorAccountSelf(token);
-      const mapped: MajorAccount = { ...account, wallet_balance: account.wallet_balance };
-      setAccounts([mapped]);
-      setSelectedAccountId(mapped.id);
+      setAccounts([account]);
+      setSelectedAccountId(account.id);
       const playerResult = await getMajorAccountSelfPlayers(token);
       setPlayers(playerResult.players);
-      const firstActive = playerResult.players.find((player) => player.status === "ACTIVE");
-      setSelectedPlayerId(firstActive?.id ?? "");
+      setSelectedPlayerId(playerResult.players.find((p) => p.status === "ACTIVE")?.id ?? "");
       return;
     }
-    const result = await getMajorAccounts(token);
-    setAccounts(result.accounts);
-    const firstAccount = result.accounts[0];
-    setSelectedAccountId(firstAccount?.id ?? "");
-    if (firstAccount) await loadPlayers(token, firstAccount.id);
-    else { setPlayers([]); setSelectedPlayerId(""); }
+    const [accountResult, walletResult] = await Promise.all([getOwnerAccounts(token), getOwnerWallet(token)]);
+    setOwnerAccounts(accountResult.accounts);
+    setOwnerWallet(walletResult);
+    setOwnerSelectedAccountId(accountResult.accounts[0]?.id ?? "");
+    setOwnerSourceId(accountResult.accounts[0]?.id ?? "");
+    setOwnerDestinationId(accountResult.accounts[1]?.id ?? "");
   }
 
   async function loadPlayers(token: string, accountId: string) {
@@ -269,7 +290,9 @@ useEffect(() => {
           loadPlatformAccounts(result.access),
           loadPlatformFinance(result.access),
         ]);
-      } else if (savedRole === "MAJOR_OWNER") {
+      } else if (savedRole === "MAJOR_OWNER" && savedPrincipal === "OWNER") {
+        await loadAccounts(result.access);
+      } else if (savedRole === "MAJOR_ACCOUNT" && savedPrincipal === "MAJOR_ACCOUNT") {
         await loadAccounts(result.access);
       } else {
         throw new Error("Your account role is not recognized.");
@@ -859,12 +882,15 @@ function logout() {
   localStorage.removeItem("arcade_access");
   localStorage.removeItem("arcade_refresh");
   localStorage.removeItem("arcade_role");
+  localStorage.removeItem("arcade_principal_type");
   localStorage.removeItem("arcade_must_change_password");
 
   // Clear authentication state.
   setAccessToken("");
   setRefreshToken("");
   setRole("");
+  setPrincipalType("OWNER");
+  setLoginMode("OWNER");
   setPassword("");
   setMustChangePassword(false);
 
