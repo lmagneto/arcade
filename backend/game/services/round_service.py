@@ -232,8 +232,6 @@ def seconds_until_crash(game_round):
     Estimate the time in seconds until the predetermined
     crash multiplier is reached using the linear curve.
     """
-    from decimal import ROUND_UP
-
     if game_round.final_multiplier is None:
         raise ValueError(
             "Round has no predetermined final multiplier."
