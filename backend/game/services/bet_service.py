@@ -153,7 +153,7 @@ def _settle(bet, outcome, multiplier=None):
 
         source = (
             reserve_wallet
-            if getattr(settings, "GAME_WINNINGS_SOURCE", "PLATFORM_RESERVE")
+            if getattr(settings, "GAME_WINNINGS_SOURCE", "MAJOR_ACCOUNT")
             == "PLATFORM_RESERVE"
             else major_wallet
         )
