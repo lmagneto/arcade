@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from tenants.models import MajorAccount
+from tenants.models import MajorAccount, MajorAccountCredential
 from wallets.models import Wallet, LedgerEntry, LedgerTransaction
 
 
@@ -131,10 +131,24 @@ class OwnerWalletFlowTests(TestCase):
         self.assertEqual(self.wallet_a.available_balance, Decimal("30.00"))
         self.assertEqual(LedgerTransaction.objects.filter(idempotency_key=key).count(), 1)
 
-    def test_major_account_wallet_endpoints_reject_owner_principal(self):
-        self.authenticate(self.owner)
-        response = self.client.get("/api/wallets/major-account/me/")
-        self.assertEqual(response.status_code, 401)
+    def test_owner_and_major_account_tokens_are_isolated(self):
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        owner_access = str(RefreshToken.for_user(self.owner).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {owner_access}")
+        owner_on_major_account_api = self.client.get("/api/wallets/major-account/me/")
+        self.assertEqual(owner_on_major_account_api.status_code, 401)
+
+        credential = MajorAccountCredential(major_account=self.account_a, username="account-a-login")
+        credential.set_password("StrongMajorAccountPass123!")
+        credential.save()
+        login = self.post("/api/tenants/major-account/login/", {
+            "username": "account-a-login", "password": "StrongMajorAccountPass123!",
+        })
+        self.assertEqual(login.status_code, 200, login.data)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
+        major_account_on_owner_api = self.client.get("/api/wallets/owner/wallet/")
+        self.assertEqual(major_account_on_owner_api.status_code, 401)
 
     def test_platform_funding_rejects_non_admin_owner(self):
         self.authenticate(self.owner)
