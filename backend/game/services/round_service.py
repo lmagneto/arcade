@@ -106,6 +106,11 @@ def crash_round(round_id):
         ]
     )
 
+    # Settle every bet still open at the crash point in the same transaction
+    # as the round transition, so a crash cannot be recorded without settling.
+    from game.services.bet_service import settle_crashed_round
+    settle_crashed_round(game_round)
+
     return game_round
 
 
@@ -205,6 +210,9 @@ def recover_interrupted_rounds():
             game_round.save(
                 update_fields=["status", "updated_at"]
             )
+            # Refund unsettled stakes when an interrupted round is aborted.
+            from game.services.bet_service import void_round_bets
+            void_round_bets(game_round)
             recovered["aborted"] += 1
 
         elif game_round.status == GameRound.Status.CRASHED:
