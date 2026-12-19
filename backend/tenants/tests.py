@@ -1,3 +1,4 @@
+import uuid
 from rest_framework.test import APITestCase
 from accounts.models import User
 from tenants.models import MajorAccount, MajorAccountCredential, PlayerSlot
@@ -95,7 +96,7 @@ class MajorAccountIdentityTests(APITestCase):
         )
 
         foreign_tx = LedgerTransaction.objects.create(
-            idempotency_key="foreign-ledger-" + __import__("uuid").uuid4().hex,
+            idempotency_key="foreign-ledger-" + uuid.uuid4().hex,
             transaction_type=LedgerTransaction.TransactionType.ALLOCATION,
             description="Foreign account activity",
             created_by=other_owner,
@@ -127,7 +128,7 @@ class MajorAccountIdentityTests(APITestCase):
             {
                 "direction": "CREDIT",
                 "amount": "1.00",
-                "idempotency_key": str(__import__("uuid").uuid4()),
+                "idempotency_key": str(uuid.uuid4()),
             },
             format="json",
         )
@@ -138,7 +139,7 @@ class MajorAccountIdentityTests(APITestCase):
             {
                 "direction": "CREDIT",
                 "amount": "25.00",
-                "idempotency_key": str(__import__("uuid").uuid4()),
+                "idempotency_key": str(uuid.uuid4()),
             },
             format="json",
         )
