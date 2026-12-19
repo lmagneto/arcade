@@ -44,6 +44,7 @@ import {
   resetOwnerMajorAccountPassword,
   allocateOwnerFunds,
   transferOwnerAccounts,
+  fundPlatformOwnerWallet,
   type OwnerManagedAccount,
   resetMajorOwnerPassword,
   transferPlayerCredits,
@@ -129,6 +130,9 @@ const [authInitializing, setAuthInitializing] = useState(true);
 
   const [issuingCredits, setIssuingCredits] = useState(false);
   const [allocatingCredits, setAllocatingCredits] = useState(false);
+  const [fundOwnerId, setFundOwnerId] = useState("");
+  const [fundOwnerAmount, setFundOwnerAmount] = useState("");
+  const [fundingOwner, setFundingOwner] = useState(false);
 
   // A generated temporary password is displayed only in this session.
   const [temporaryPassword, setTemporaryPassword] = useState("");
@@ -631,6 +635,21 @@ setPassword("");
     } finally {
       setIssuingCredits(false);
     }
+  }
+
+  async function handleFundOwnerWallet(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!fundOwnerId || !/^\\d+(\\.\\d{1,2})?$/.test(fundOwnerAmount) || Number(fundOwnerAmount) <= 0) {
+      setError(true); setMessage("Select an owner and enter a valid positive amount."); return;
+    }
+    setFundingOwner(true); setError(false); setMessage("");
+    try {
+      const result = await fundPlatformOwnerWallet(accessToken, Number(fundOwnerId), fundOwnerAmount);
+      setFundOwnerAmount("");
+      await loadPlatformFinance(accessToken);
+      setMessage(result.detail + " Reference: " + result.reference);
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to fund owner wallet."); }
+    finally { setFundingOwner(false); }
   }
 
   // ==========================================
