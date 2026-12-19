@@ -614,3 +614,20 @@ export function transferOwnerAccounts(token: string, sourceId: string, destinati
 export function fundPlatformOwnerWallet(token: string, ownerId: number, amount: string): Promise<OwnerTransferResponse> {
   return apiRequest("/wallets/platform/owners/fund/", {method:"POST",body:JSON.stringify({owner_id:ownerId,amount,idempotency_key:crypto.randomUUID()})}, token);
 }
+
+
+export interface PlatformOwner {
+  id: number;
+  username: string;
+  email: string;
+  wallet_balance: string;
+  major_account_count: number;
+  is_active: boolean;
+}
+export interface PlatformOwnersResponse { owners: PlatformOwner[]; }
+export function getPlatformOwners(token: string): Promise<PlatformOwnersResponse> {
+  return apiRequest("/tenants/owners/", {}, token);
+}
+export function createPlatformOwner(token: string, username: string, email: string): Promise<{detail:string;owner:PlatformOwner;temporary_password:string}> {
+  return apiRequest("/tenants/owners/", {method:"POST",body:JSON.stringify({username,email})}, token);
+}
