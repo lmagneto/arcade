@@ -2,7 +2,7 @@
 from django.urls import path
 
 from wallets.major_account_views import MajorAccountPrincipalView, MajorAccountPlayersView, MajorAccountPlayerTransferView, MajorAccountLedgerView
-from wallets.owner_wallet_views import OwnerWalletView, OwnerMajorAccountTransferView, OwnerBetweenAccountsTransferView, PlatformOwnerFundingView
+from wallets.owner_wallet_views import OwnerWalletView, OwnerMajorAccountTransferView, OwnerBetweenAccountsTransferView, PlatformOwnerFundingView, OwnerLedgerView
 from wallets.views import (
     MajorAccountListView,
     PlayerSlotListView,
@@ -21,6 +21,7 @@ urlpatterns = [
     path('major-account/players/<uuid:player_slot_id>/transfer/', MajorAccountPlayerTransferView.as_view(), name='major-account-player-transfer-self'),
     path('major-account/transactions/', MajorAccountLedgerView.as_view(), name='major-account-transactions-self'),
     path('owner/wallet/', OwnerWalletView.as_view(), name='owner-wallet'),
+    path('owner/transactions/', OwnerLedgerView.as_view(), name='owner-transactions'),
     path('owner/wallet/allocate/', OwnerMajorAccountTransferView.as_view(), name='owner-major-account-allocation'),
     path('owner/accounts/transfer/', OwnerBetweenAccountsTransferView.as_view(), name='owner-major-account-transfer'),
     path('platform/owners/fund/', PlatformOwnerFundingView.as_view(), name='platform-owner-funding'),
