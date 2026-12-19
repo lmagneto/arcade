@@ -150,7 +150,7 @@ class OwnerLedgerView(APIView):
                 Q(wallet__owner=request.user) |
                 Q(wallet__major_account__owner=request.user) |
                 Q(wallet__player_slot__major_account__owner=request.user)
-            ).select_related("wallet__owner", "wallet__major_account", "wallet__player_slot")
+            ).select_related("wallet__owner", "wallet__major_account", "wallet__player_slot", "wallet__player_slot__major_account")
         )
         transactions = (
             LedgerTransaction.objects.filter(entries__in=scoped_entries)
