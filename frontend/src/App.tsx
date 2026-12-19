@@ -24,7 +24,6 @@ import {
 import {
   changePassword,
   refreshAccessToken,
-  createPlatformMajorAccount,
   getMajorAccounts,
   getMajorAccountPlayers,
   getPlatformMajorAccounts,
@@ -113,7 +112,6 @@ const [authInitializing, setAuthInitializing] = useState(true);
     PlatformMajorAccount[]
   >([]);
   const [platformOwners, setPlatformOwners] = useState<PlatformOwner[]>([]);
-  const [accountName, setAccountName] = useState("");
   const [ownerUsername, setOwnerUsername] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
   const [creatingAccount, setCreatingAccount] = useState(false);
@@ -197,7 +195,6 @@ const [linkingPC, setLinkingPC] = useState(false);
   function clearPlatformDashboard() {
     setPlatformAccounts([]);
     setPlatformOwners([]);
-    setAccountName("");
     setOwnerUsername("");
     setOwnerEmail("");
     clearTemporaryPassword();
@@ -1488,6 +1485,27 @@ if (role === "PLATFORM_ADMIN") {
 
 {activeSection === "accounts" && (
   <>
+        <section className="management-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">OWNER DIRECTORY</span><h2>Owner accounts</h2></div>
+            <span className="slot-count">{platformOwners.length} owners</span>
+          </div>
+          {platformOwners.length === 0 ? <p>No Owner accounts have been created yet.</p> : (
+            <div className="account-list">
+              {platformOwners.map((owner) => (
+                <article className="account-row" key={owner.id}>
+                  <span className="account-icon"><ShieldCheck size={20}/></span>
+                  <span className="account-details">
+                    <strong>{owner.username}</strong>
+                    <small>{owner.email || "No email recorded"}</small>
+                    <small>{owner.major_account_count} Major Accounts</small>
+                  </span>
+                  <span className="account-balance">{Number(owner.wallet_balance).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
         <section className="management-layout">
           <div className="management-panel">
             <div className="panel-heading">
