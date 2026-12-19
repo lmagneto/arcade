@@ -189,3 +189,52 @@ class MajorAccountIdentityTests(APITestCase):
         self.assertEqual(response.data["accounts"][0]["id"], str(self.account.id))
         self.assertEqual(response.data["accounts"][0]["wallet_balance"], "125.50")
         self.assertEqual(response.data["accounts"][0]["status"], self.account.status)
+
+    def test_major_account_login_does_not_inherit_owner_password_change_flag(self):
+        self.owner.must_change_password = True
+        self.owner.save(update_fields=["must_change_password"])
+
+        login = self.client.post(
+            "/api/tenants/major-account/login/",
+            {"username": "independent-login", "password": "AccountPassword123!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.client.credentials(
+            HTTP_AUTHORIZATION="Bearer " + login.data["access"]
+        )
+
+        response = self.client.get("/api/wallets/major-account/me/")
+        self.assertEqual(response.status_code, 200)
+
+    def test_major_account_own_password_change_requirement_is_enforced(self):
+        self.credential.must_change_password = True
+        self.credential.save(update_fields=["must_change_password"])
+
+        login = self.client.post(
+            "/api/tenants/major-account/login/",
+            {"username": "independent-login", "password": "AccountPassword123!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.client.credentials(
+            HTTP_AUTHORIZATION="Bearer " + login.data["access"]
+        )
+
+        blocked = self.client.get("/api/wallets/major-account/me/")
+        self.assertEqual(blocked.status_code, 403)
+
+        # The authenticated Major Account principal can still complete its
+        # own password change while ordinary dashboard access is restricted.
+        changed = self.client.post(
+            "/api/tenants/major-account/change-password/",
+            {
+                "current_password": "AccountPassword123!",
+                "new_password": "ChangedAccountPassword456!",
+            },
+            format="json",
+        )
+        self.assertEqual(changed.status_code, 200)
+        self.credential.refresh_from_db()
+        self.assertFalse(self.credential.must_change_password)
+
