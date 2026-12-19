@@ -695,24 +695,6 @@ setPassword("");
     }
   }
 
-  async function handleAccountChange(accountId: string) {
-    setSelectedAccountId(accountId);
-    setMessage("");
-    setError(false);
-    setLoading(true);
-
-    try {
-      await loadPlayers(accessToken, accountId);
-    } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to load players.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
 async function refreshOwnerData() {
   if (!accessToken) return;
 
