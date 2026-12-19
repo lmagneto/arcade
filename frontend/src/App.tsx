@@ -1767,8 +1767,8 @@ if (role === "PLATFORM_ADMIN") {
               <div className="account-list">{ownerAccounts.map((item)=>(
                 <button type="button" key={item.id} className={`account-row ${ownerSelectedAccountId===item.id?"selected":""}`} onClick={()=>setOwnerSelectedAccountId(item.id)}>
                   <span className="account-icon"><Wallet size={20}/></span>
-                  <span className="account-details"><strong>{item.name}</strong><small>Login: {item.username || "Not configured"}</small><small>{item.is_active ? "Credentials active" : "Credentials not active"}</small></span>
-                  <span className="account-balance">{item.credentials_configured ? "Ready" : "Setup needed"}</span>
+                  <span className="account-details"><strong>{item.name}</strong><small>Login: {item.username || "Not configured"}</small><small>{item.is_active ? "Credentials active" : "Credentials not active"} · {item.status}</small></span>
+                  <span className="account-balance">{Number(item.wallet_balance || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<small>Credits</small></span>
                 </button>
               ))}</div>
             }
