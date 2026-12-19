@@ -106,3 +106,28 @@ class OwnerCreateMajorAccountView(APIView):
             "status": account.status, "wallet_balance": str(wallet.available_balance),
             "credentials_configured": False,
         }, status=201)
+
+
+class MajorAccountChangePasswordView(APIView):
+    authentication_classes = [MajorAccountJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        credential = request.auth
+        current_password = request.data.get("current_password")
+        new_password = request.data.get("new_password")
+        if not isinstance(current_password, str) or not current_password:
+            return Response({"detail": "current_password is required."}, status=400)
+        if not isinstance(new_password, str) or not new_password:
+            return Response({"detail": "new_password is required."}, status=400)
+        if not credential.check_password(current_password):
+            return Response({"detail": "Current password is incorrect."}, status=400)
+        try:
+            password_validation.validate_password(new_password)
+        except DjangoValidationError as exc:
+            return Response({"detail": list(exc.messages)}, status=400)
+        credential.set_password(new_password)
+        credential.must_change_password = False
+        credential.token_version += 1
+        credential.save(update_fields=["password", "must_change_password", "token_version", "updated_at"])
+        return Response({"detail": "Password changed successfully. Please sign in again.", "must_change_password": False}, status=200)
