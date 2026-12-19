@@ -1372,7 +1372,6 @@ if (role === "PLATFORM_ADMIN") {
                 type="submit"
                 disabled={
                   issuingCredits ||
-                  allocatingCredits ||
                   loading ||
                   !issueAmount ||
                   !issueDescription.trim()
