@@ -238,3 +238,55 @@ class MajorAccountIdentityTests(APITestCase):
         self.credential.refresh_from_db()
         self.assertFalse(self.credential.must_change_password)
 
+
+
+class PlatformOwnerProvisioningTests(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="platform-admin-test",
+            password="PlatformAdminPassword123!",
+            role=User.Role.PLATFORM_ADMIN,
+            is_staff=True,
+        )
+        login = self.client.post(
+            "/api/token/",
+            {"username": "platform-admin-test", "password": "PlatformAdminPassword123!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + login.data["access"])
+
+    def test_platform_admin_can_create_owner_without_creating_major_account(self):
+        response = self.client.post(
+            "/api/tenants/owners/",
+            {"username": "standalone-owner", "email": "owner@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        owner = User.objects.get(username="standalone-owner")
+        self.assertEqual(owner.role, User.Role.MAJOR_OWNER)
+        self.assertTrue(owner.must_change_password)
+        self.assertTrue(owner.check_password(response.data["temporary_password"]))
+        self.assertTrue(Wallet.objects.filter(owner=owner).exists())
+        self.assertEqual(MajorAccount.objects.filter(owner=owner).count(), 0)
+
+    def test_owner_directory_includes_owners_with_no_major_accounts(self):
+        owner = User.objects.create_user(
+            username="owner-without-major-account",
+            password="OwnerPassword123!",
+            role=User.Role.MAJOR_OWNER,
+        )
+        Wallet.objects.create(owner=owner)
+        response = self.client.get("/api/tenants/owners/")
+        self.assertEqual(response.status_code, 200)
+        item = next(x for x in response.data["owners"] if x["id"] == owner.pk)
+        self.assertEqual(item["major_account_count"], 0)
+
+    def test_platform_admin_cannot_create_major_account_directly(self):
+        response = self.client.post(
+            "/api/tenants/major-accounts/",
+            {"name": "Bypass Account", "username": "bypass-owner"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(User.objects.filter(username="bypass-owner").exists())
