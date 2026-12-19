@@ -873,6 +873,68 @@ async function handleLinkPC(event: React.FormEvent<HTMLFormElement>) {
 
 
 
+  async function refreshOwnerPortal() {
+    setOwnerBusy(true);
+    try { await loadAccounts(accessToken); setMessage("Owner accounts and wallet refreshed."); setError(false); }
+    catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to refresh owner data."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleOwnerCreateAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ownerAccountName.trim()) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await createOwnerMajorAccount(accessToken, ownerAccountName.trim());
+      setOwnerAccountName("");
+      await loadAccounts(accessToken);
+      setMessage("Major Account created. Set its independent login credentials below.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to create Major Account."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleSaveCredentials(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ownerSelectedAccountId || !credentialUsername.trim() || !credentialPassword) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await saveOwnerMajorAccountCredentials(accessToken, ownerSelectedAccountId, credentialUsername.trim(), credentialPassword);
+      setCredentialPassword("");
+      const updated = await getOwnerAccounts(accessToken);
+      setOwnerAccounts(updated.accounts);
+      setMessage("Independent Major Account login credentials saved.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to save credentials."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleResetMajorAccountPassword() {
+    if (!ownerSelectedAccountId || !credentialPassword) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await resetOwnerMajorAccountPassword(accessToken, ownerSelectedAccountId, credentialPassword);
+      setCredentialPassword("");
+      setMessage("Major Account password reset. Existing Major Account sessions are invalidated.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to reset password."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleOwnerTransfer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!/^\\d+(\\.\\d{1,2})?$/.test(ownerTransferAmount) || Number(ownerTransferAmount) <= 0) {
+      setError(true); setMessage("Enter a positive amount with up to two decimal places."); return;
+    }
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      const result = ownerTransferMode === "ALLOCATE"
+        ? await allocateOwnerFunds(accessToken, ownerDestinationId, ownerTransferAmount)
+        : await transferOwnerAccounts(accessToken, ownerSourceId, ownerDestinationId, ownerTransferAmount);
+      setOwnerTransferAmount("");
+      await loadAccounts(accessToken);
+      setMessage(result.detail + " Reference: " + result.reference);
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Transfer failed."); }
+    finally { setOwnerBusy(false); }
+  }
+
   // ==========================================
   // Logout
   // ==========================================
