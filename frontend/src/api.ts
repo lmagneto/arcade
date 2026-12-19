@@ -533,3 +533,39 @@ export function claimPCPairing(
     accessToken,
   );
 }
+
+
+export interface MajorAccountLoginResponse {
+  access: string;
+  refresh: string;
+  principal_type: "MAJOR_ACCOUNT";
+  major_account_id: string;
+  major_account_name: string;
+  must_change_password: boolean;
+}
+
+export function loginMajorAccount(username: string, password: string): Promise<MajorAccountLoginResponse> {
+  return apiRequest<MajorAccountLoginResponse>("/tenants/major-account/login/", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function getMajorAccountSelf(accessToken: string): Promise<MajorAccount> {
+  return apiRequest<MajorAccount>("/wallets/major-account/me/", {}, accessToken);
+}
+
+export function getMajorAccountSelfPlayers(accessToken: string): Promise<ManagedPlayersResponse> {
+  return apiRequest<ManagedPlayersResponse>("/wallets/major-account/players/", {}, accessToken);
+}
+
+export function transferMajorAccountSelfPlayer(accessToken: string, playerSlotId: string, direction: "CREDIT" | "DEBIT", amount: string): Promise<TransferResponse> {
+  return apiRequest<TransferResponse>(`/wallets/major-account/players/${encodeURIComponent(playerSlotId)}/transfer/`, {
+    method: "POST",
+    body: JSON.stringify({ direction, amount, idempotency_key: crypto.randomUUID() }),
+  }, accessToken);
+}
+
+export function getMajorAccountSelfTransactions(accessToken: string): Promise<MajorAccountTransactionsResponse> {
+  return apiRequest<MajorAccountTransactionsResponse>("/wallets/major-account/transactions/", {}, accessToken);
+}
