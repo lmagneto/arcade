@@ -71,16 +71,34 @@ class MajorAccountPlayerTransferView(APIView):
                     return Response({"detail": "Active player slot not found."}, status=404)
                 if LedgerTransaction.objects.filter(idempotency_key=key).exists():
                     return Response({"detail": "This request key has already been used."}, status=409)
-                major_wallet = Wallet.objects.select_for_update().filter(major_account=account).first()
-                player_wallet = Wallet.objects.select_for_update().filter(player_slot=slot).first()
-                if major_wallet is None or player_wallet is None:
+                major_wallet_id = Wallet.objects.filter(
+                    major_account=account
+                ).values_list("id", flat=True).first()
+                player_wallet_id = Wallet.objects.filter(
+                    player_slot=slot
+                ).values_list("id", flat=True).first()
+                if major_wallet_id is None or player_wallet_id is None:
                     return Response({"detail": "A required wallet is missing."}, status=409)
+                # Lock both wallet rows in a deterministic order to avoid
+                # deadlocks with the Owner-side transfer workflow.
+                locked_wallets = {
+                    wallet.id: wallet
+                    for wallet in Wallet.objects.select_for_update()
+                    .filter(id__in=[major_wallet_id, player_wallet_id])
+                    .order_by("id")
+                }
+                major_wallet = locked_wallets.get(major_wallet_id)
+                player_wallet = locked_wallets.get(player_wallet_id)
+                if major_wallet is None or player_wallet is None:
+                    return Response({"detail": "A required wallet could not be locked."}, status=409)
                 source, destination = (
                     (major_wallet, player_wallet) if direction == "CREDIT"
                     else (player_wallet, major_wallet)
                 )
                 if source.available_balance < amount:
                     return Response({"detail": "Insufficient available virtual credits."}, status=409)
+                if destination.available_balance + amount > Decimal("9999999999999999.99"):
+                    return Response({"detail": "Transfer would exceed the destination wallet maximum balance."}, status=409)
                 tx = LedgerTransaction.objects.create(
                     idempotency_key=key,
                     transaction_type=LedgerTransaction.TransactionType.ALLOCATION if direction == "CREDIT" else LedgerTransaction.TransactionType.ADJUSTMENT,
