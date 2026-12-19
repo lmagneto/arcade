@@ -773,6 +773,8 @@ class PlatformTransactionHistoryView(APIView):
 
                 if wallet.platform_reserve:
                     wallet_name = "Platform reserve"
+                elif wallet.owner_id:
+                    wallet_name = f"Owner wallet ({wallet.owner.username})"
                 elif wallet.major_account_id:
                     wallet_name = (
                         wallet.major_account.name
