@@ -37,6 +37,65 @@ def generate_temporary_password(length=20):
             return password
 
 
+
+
+class PlatformOwnerListCreateView(APIView):
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+
+    def get(self, request):
+        if not is_platform_admin(request.user):
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        owners = User.objects.filter(role=User.Role.MAJOR_OWNER, is_active=True).order_by("username")
+        results = []
+        for owner in owners:
+            wallet = Wallet.objects.filter(owner=owner).first()
+            results.append({
+                "id": owner.pk, "username": owner.username, "email": owner.email,
+                "wallet_balance": str(wallet.available_balance if wallet else "0.00"),
+                "major_account_count": MajorAccount.objects.filter(owner=owner).count(),
+                "is_active": owner.is_active,
+            })
+        return Response({"owners": results})
+
+    def post(self, request):
+        if not is_platform_admin(request.user):
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        username = request.data.get("username")
+        email = request.data.get("email", "")
+        if not isinstance(username, str) or not username.strip() or len(username.strip()) > 150:
+            return Response({"detail": "A valid Owner username is required."}, status=400)
+        username = username.strip()
+        if User.objects.filter(username__iexact=username).exists():
+            return Response({"detail": "That username is already in use."}, status=409)
+        if not isinstance(email, str) or len(email) > 254:
+            return Response({"detail": "Email must be text of at most 254 characters."}, status=400)
+        temporary_password = None
+        owner = None
+        for _ in range(10):
+            candidate = generate_temporary_password()
+            candidate_owner = User(username=username, email=email.strip(), role=User.Role.MAJOR_OWNER, is_active=True, must_change_password=True)
+            candidate_owner.set_password(candidate)
+            try:
+                password_validation.validate_password(candidate, user=candidate_owner)
+                owner, temporary_password = candidate_owner, candidate
+                break
+            except DjangoValidationError:
+                continue
+        if owner is None:
+            return Response({"detail": "Could not generate a valid temporary password. Please retry."}, status=500)
+        try:
+            with transaction.atomic():
+                owner.save()
+                Wallet.objects.create(owner=owner)
+        except IntegrityError:
+            return Response({"detail": "The Owner could not be created because of a conflicting record."}, status=409)
+        return Response({
+            "detail": "Owner account created independently. No Major Account was created.",
+            "owner": {"id": owner.pk, "username": owner.username, "email": owner.email, "wallet_balance": "0.00", "major_account_count": 0},
+            "temporary_password": temporary_password,
+        }, status=201)
+
+
 class PlatformMajorAccountListCreateView(APIView):
     permission_classes = [IsAuthenticated, PasswordChangeComplete]
 
@@ -70,106 +129,8 @@ class PlatformMajorAccountListCreateView(APIView):
 
     def post(self, request):
         if not is_platform_admin(request.user):
-            return Response(
-                {"detail": "Platform administrator access is required."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        name = request.data.get("name")
-        username = request.data.get("username")
-        email = request.data.get("email", "")
-
-        if not isinstance(name, str) or not name.strip():
-            return Response(
-                {"detail": "A major account name is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if len(name.strip()) > 150:
-            return Response(
-                {"detail": "Account name must be at most 150 characters."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if not isinstance(username, str) or not username.strip():
-            return Response(
-                {"detail": "An owner username is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        username = username.strip()
-        if len(username) > 150:
-            return Response(
-                {"detail": "Username must be at most 150 characters."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if User.objects.filter(username__iexact=username).exists():
-            return Response(
-                {"detail": "That username is already in use."},
-                status=status.HTTP_409_CONFLICT,
-            )
-
-        if not isinstance(email, str) or len(email) > 254:
-            return Response(
-                {"detail": "Email must be text of at most 254 characters."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        temporary_password = generate_temporary_password()
-        owner = None
-
-        try:
-            with transaction.atomic():
-                owner = User(
-                    username=username,
-                    email=email.strip(),
-                    role=User.Role.MAJOR_OWNER,
-                    is_active=True,
-                    must_change_password=True,
-                )
-                owner.set_password(temporary_password)
-                password_validation.validate_password(
-                    temporary_password, user=owner
-                )
-                owner.save()
-
-                account = MajorAccount.objects.create(
-                    name=name.strip(),
-                    owner=owner,
-                )
-
-                Wallet.objects.create(major_account=account)
-                Wallet.objects.get_or_create(owner=owner)
-
-        except DjangoValidationError as exc:
-            return Response(
-                {"detail": list(exc.messages)},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        except IntegrityError:
-            return Response(
-                {"detail": "The account could not be created because of a conflicting record."},
-                status=status.HTTP_409_CONFLICT,
-            )
-
-        return Response(
-            {
-                "detail": "Major account created. Provide the temporary password securely to its owner.",
-                "account": {
-                    "id": str(account.id),
-                    "name": account.name,
-                    "account_code": str(account.account_code),
-                    "status": account.status,
-                    "owner_username": owner.username,
-                    "owner_email": owner.email,
-                    "wallet_balance": str(account.wallet.available_balance),
-                    "must_change_password": owner.must_change_password,
-                },
-                "temporary_password": temporary_password,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+            return Response({"detail": "Platform administrator access is required."}, status=403)
+        return Response({"detail": "Create an Owner independently. Owners create their own Major Accounts."}, status=405)
 
 
 class ResetMajorOwnerPasswordView(APIView):
