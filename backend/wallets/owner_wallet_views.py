@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 from django.db import transaction, IntegrityError
+from django.db.models import Q, Prefetch
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -130,3 +131,60 @@ class PlatformOwnerFundingView(APIView):
             tx, error = transfer(reserve, owner_wallet, amount, key, request.user, LedgerTransaction.TransactionType.OWNER_FUNDING, f"Platform funding to owner {owner.username}")
             if error: return error
         return Response({"detail": "Owner wallet funded.", "reference": str(tx.reference), "amount": str(amount)}, status=201)
+
+class OwnerLedgerView(APIView):
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+
+    def get(self, request):
+        if getattr(request.user, "role", None) != "MAJOR_OWNER":
+            return Response({"detail": "Major Account owner access is required."}, status=403)
+        try:
+            limit = int(request.query_params.get("limit", "50"))
+        except (TypeError, ValueError):
+            return Response({"detail": "limit must be a whole number."}, status=400)
+        if limit < 1 or limit > 100:
+            return Response({"detail": "limit must be between 1 and 100."}, status=400)
+
+        scoped_entries = (
+            LedgerEntry.objects.filter(
+                Q(wallet__owner=request.user) |
+                Q(wallet__major_account__owner=request.user) |
+                Q(wallet__player_slot__major_account__owner=request.user)
+            ).select_related("wallet__owner", "wallet__major_account", "wallet__player_slot")
+        )
+        transactions = (
+            LedgerTransaction.objects.filter(entries__in=scoped_entries)
+            .distinct().select_related("created_by")
+            .prefetch_related(Prefetch("entries", queryset=scoped_entries, to_attr="owner_entries"))
+            .order_by("-created_at")[:limit]
+        )
+        results = []
+        for item in transactions:
+            entries = []
+            for entry in item.owner_entries:
+                wallet = entry.wallet
+                if wallet.owner_id:
+                    wallet_name = "Owner wallet"
+                elif wallet.major_account_id:
+                    wallet_name = wallet.major_account.name
+                elif wallet.player_slot_id:
+                    wallet_name = f"{wallet.player_slot.major_account.name} - Player {wallet.player_slot.slot_number}"
+                else:
+                    continue
+                entries.append({
+                    "wallet_id": str(wallet.id),
+                    "wallet_name": wallet_name,
+                    "direction": entry.direction,
+                    "amount": str(entry.amount),
+                })
+            results.append({
+                "id": str(item.id),
+                "reference": str(item.reference),
+                "transaction_type": item.transaction_type,
+                "description": item.description,
+                "created_by": item.created_by.username,
+                "created_at": item.created_at.isoformat(),
+                "entries": entries,
+            })
+        return Response({"transactions": results})
+
