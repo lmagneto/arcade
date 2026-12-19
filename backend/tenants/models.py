@@ -7,6 +7,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 class MajorAccount(models.Model):
@@ -106,6 +107,11 @@ class MajorAccountCredential(models.Model):
 
     def check_password(self, raw_password):
         return check_password(raw_password, self.password)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("username"), name="major_account_username_ci_unique"),
+        ]
 
     def __str__(self):
         return f"{self.username} ({self.major_account.name})"
