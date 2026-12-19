@@ -167,7 +167,8 @@ class DevicePairingWorkflowTests(APITestCase):
 
     def test_owner_login_cannot_claim_pairing_code(self):
         pairing_code = self.request_pairing_code()
-        self.client.force_authenticate(user=self.owner)
+        owner_login = self.client.post("/api/token/", {"username": "pairing_owner", "password": "TestOwnerPassword123!"}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + owner_login.data["access"])
         response = self.client.post(
             "/api/devices/pairing-requests/claim/",
             {"pairing_code": pairing_code},
