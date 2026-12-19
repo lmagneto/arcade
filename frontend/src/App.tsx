@@ -46,7 +46,7 @@ import {
 function App() {
   // Authentication
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");\n  const [loginMode, setLoginMode] = useState<"OWNER" | "MAJOR_ACCOUNT">("OWNER");\n  const [principalType, setPrincipalType] = useState(() => localStorage.getItem("arcade_principal_type") || "OWNER");
+  const [password, setPassword] = useState("");\n  const [loginMode, setLoginMode] = useState<"OWNER" | "MAJOR_ACCOUNT">(() => (localStorage.getItem("arcade_principal_type") as "OWNER" | "MAJOR_ACCOUNT") || "OWNER");\n  const [principalType, setPrincipalType] = useState(() => localStorage.getItem("arcade_principal_type") || "OWNER");
 const [accessToken, setAccessToken] = useState(
   () => localStorage.getItem("arcade_access") || "",
 );
@@ -176,7 +176,7 @@ const [linkingPC, setLinkingPC] = useState(false);
   // ==========================================
 
   async function loadAccounts(token: string) {
-    if (principalType === "MAJOR_ACCOUNT") {
+    if (principalType === "MAJOR_ACCOUNT" || loginMode === "MAJOR_ACCOUNT") {
       const account = await getMajorAccountSelf(token);
       const mapped: MajorAccount = { ...account, wallet_balance: account.wallet_balance };
       setAccounts([mapped]);
@@ -277,7 +277,7 @@ useEffect(() => {
 
         localStorage.removeItem("arcade_access");
         localStorage.removeItem("arcade_refresh");
-        localStorage.removeItem("arcade_role");\n        localStorage.removeItem("arcade_principal_type");
+        localStorage.removeItem("arcade_role");\n  localStorage.removeItem("arcade_principal_type");\n        localStorage.removeItem("arcade_principal_type");
         localStorage.removeItem("arcade_must_change_password");
 
         setAccessToken("");
@@ -784,20 +784,19 @@ async function refreshOwnerData() {
     setError(false);
 
     try {
-      const result = await transferPlayerCredits(
-        accessToken,
-        selectedAccountId,
-        selectedPlayerId,
-        direction,
-        amount,
-      );
+      const result = principalType === "MAJOR_ACCOUNT"
+        ? await transferMajorAccountSelfPlayer(accessToken, selectedPlayerId, direction, amount)
+        : await transferPlayerCredits(accessToken, selectedAccountId, selectedPlayerId, direction, amount);
 
       setMessage(`${result.detail} Reference: ${result.reference}`);
       setAmount("");
-
-      const accountResult = await getMajorAccounts(accessToken);
-      setAccounts(accountResult.accounts);
-      await loadPlayers(accessToken, selectedAccountId);
+      if (principalType === "MAJOR_ACCOUNT") {
+        await loadAccounts(accessToken);
+      } else {
+        const accountResult = await getMajorAccounts(accessToken);
+        setAccounts(accountResult.accounts);
+        await loadPlayers(accessToken, selectedAccountId);
+      }
     } catch (err) {
       setError(true);
       setMessage(
@@ -1769,7 +1768,7 @@ if (role === "PLATFORM_ADMIN") {
   // Major-account owner dashboard
   // ==========================================
 
-  if (role !== "MAJOR_OWNER") {
+  if (role !== "MAJOR_OWNER" && role !== "MAJOR_ACCOUNT") {
     return (
       <main className="app-shell auth-shell">
         <section className="login-panel">
@@ -1787,7 +1786,7 @@ if (role === "PLATFORM_ADMIN") {
     <main className="app-shell">
        <BrandHeader
         accountName={selectedAccount?.name || "Major Account"}
-        accountType="MAJOR ACCOUNT OWNER"
+        accountType={principalType === "MAJOR_ACCOUNT" ? "MAJOR ACCOUNT" : "MAJOR ACCOUNT OWNER"}
         actions={
           <div className="header-actions">
             <button
