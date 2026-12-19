@@ -46,6 +46,9 @@ import {
   allocateOwnerFunds,
   transferOwnerAccounts,
   fundPlatformOwnerWallet,
+  getPlatformOwners,
+  createPlatformOwner,
+  type PlatformOwner,
   type OwnerManagedAccount,
   resetMajorOwnerPassword,
   transferPlayerCredits,
@@ -109,6 +112,7 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [platformAccounts, setPlatformAccounts] = useState<
     PlatformMajorAccount[]
   >([]);
+  const [platformOwners, setPlatformOwners] = useState<PlatformOwner[]>([]);
   const [accountName, setAccountName] = useState("");
   const [ownerUsername, setOwnerUsername] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
@@ -192,6 +196,7 @@ const [linkingPC, setLinkingPC] = useState(false);
 
   function clearPlatformDashboard() {
     setPlatformAccounts([]);
+    setPlatformOwners([]);
     setAccountName("");
     setOwnerUsername("");
     setOwnerEmail("");
@@ -242,8 +247,9 @@ const [linkingPC, setLinkingPC] = useState(false);
   // ==========================================
 
   async function loadPlatformAccounts(token: string) {
-    const result = await getPlatformMajorAccounts(token);
+    const [result, ownerResult] = await Promise.all([getPlatformMajorAccounts(token), getPlatformOwners(token)]);
     setPlatformAccounts(result.accounts);
+    setPlatformOwners(ownerResult.owners);
   }
 
    
@@ -505,50 +511,21 @@ setPassword("");
   // Create major account
   // ==========================================
 
-  async function handleCreateAccount(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleCreateAccount(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!accountName.trim() || !ownerUsername.trim()) {
-      setError(true);
-      setMessage("Enter an account name and owner username.");
-      return;
-    }
-
-    setCreatingAccount(true);
-    setMessage("");
-    setError(false);
-    clearTemporaryPassword();
-
+    if (!ownerUsername.trim()) { setError(true); setMessage("Enter an Owner username."); return; }
+    setCreatingAccount(true); setMessage(""); setError(false); clearTemporaryPassword();
     try {
-      const result = await createPlatformMajorAccount(
-        accessToken,
-        accountName.trim(),
-        ownerUsername.trim(),
-        ownerEmail.trim(),
-      );
-
-      // Show the generated password once, in the current UI session.
+      const result = await createPlatformOwner(accessToken, ownerUsername.trim(), ownerEmail.trim());
       setTemporaryPassword(result.temporary_password);
-      setTemporaryPasswordOwner(result.account.owner_username);
-      setTemporaryPasswordPurpose("Account created");
-
-      setAccountName("");
-      setOwnerUsername("");
-      setOwnerEmail("");
-
+      setTemporaryPasswordOwner(result.owner.username);
+      setTemporaryPasswordPurpose("Owner account created");
+      setOwnerUsername(""); setOwnerEmail("");
       await loadPlatformAccounts(accessToken);
-
       setMessage(result.detail);
     } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to create account.",
-      );
-    } finally {
-      setCreatingAccount(false);
-    }
+      setError(true); setMessage(err instanceof Error ? err.message : "Unable to create Owner account.");
+    } finally { setCreatingAccount(false); }
   }
 
   // ==========================================
@@ -1386,7 +1363,7 @@ if (role === "PLATFORM_ADMIN") {
             <div className="panel-heading"><div><span className="eyebrow">OWNER FUNDING</span><h2>Fund Owner wallet</h2></div><Wallet size={20}/></div>
             <p>Transfer credits from the platform reserve to an Owner wallet. The Owner can then distribute them to their own Major Accounts.</p>
             <form onSubmit={handleFundOwnerWallet} className="management-form">
-              <label className="credential-field">Major Account Owner<select value={fundOwnerId} onChange={(event)=>setFundOwnerId(event.target.value)} required disabled={fundingOwner || loading}><option value="">Select owner</option>{Array.from(new Map(platformAccounts.map((account)=>[account.owner_id,account])).values()).map((account)=><option key={account.owner_id} value={String(account.owner_id)}>{account.owner_username}</option>)}</select></label>
+              <label className="credential-field">Major Account Owner<select value={fundOwnerId} onChange={(event)=>setFundOwnerId(event.target.value)} required disabled={fundingOwner || loading}><option value="">Select owner</option>{platformOwners.map((owner)=><option key={owner.id} value={String(owner.id)}>{owner.username} — {owner.major_account_count} Major Accounts</option>)}</select></label>
               <label className="credential-field">Amount<input type="number" min="0.01" step="0.01" value={fundOwnerAmount} onChange={(event)=>setFundOwnerAmount(event.target.value)} required placeholder="e.g. 1000.00" disabled={fundingOwner || loading}/></label>
               <button className="primary-button" type="submit" disabled={fundingOwner || loading || !fundOwnerId || !fundOwnerAmount}>{fundingOwner?"Funding...":"Fund Owner wallet"}</button>
             </form>
@@ -1578,32 +1555,19 @@ if (role === "PLATFORM_ADMIN") {
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">NEW ACCOUNT</span>
-                <h2>Create major account</h2>
+                <h2>Create Owner account</h2>
               </div>
               <Plus size={20} />
             </div>
 
             <p>
-              A new owner will receive a generated temporary password and
-              must change it at first login.
+              Create the Owner login independently. No Major Account is created at this stage. The Owner can create and manage multiple Major Accounts after signing in.
             </p>
 
             <form
               onSubmit={handleCreateAccount}
               className="management-form"
             >
-              <label className="credential-field">
-                Major-account name
-                <input
-                  value={accountName}
-                  onChange={(event) => setAccountName(event.target.value)}
-                  required
-                  maxLength={150}
-                  placeholder="e.g. Account One"
-                  disabled={creatingAccount}
-                />
-              </label>
-
               <label className="credential-field">
                 Owner username
                 <input
@@ -1634,13 +1598,10 @@ if (role === "PLATFORM_ADMIN") {
                 type="submit"
                 disabled={
                   creatingAccount ||
-                  !accountName.trim() ||
                   !ownerUsername.trim()
                 }
               >
-                {creatingAccount
-                  ? "Creating account..."
-                  : "Create major account"}
+                {creatingAccount ? "Creating Owner..." : "Create Owner account"}
               </button>
             </form>
           </aside>
