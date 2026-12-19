@@ -176,29 +176,31 @@ const [linkingPC, setLinkingPC] = useState(false);
   // ==========================================
 
   async function loadAccounts(token: string) {
+    if (principalType === "MAJOR_ACCOUNT") {
+      const account = await getMajorAccountSelf(token);
+      const mapped: MajorAccount = { ...account, wallet_balance: account.wallet_balance };
+      setAccounts([mapped]);
+      setSelectedAccountId(mapped.id);
+      const playerResult = await getMajorAccountSelfPlayers(token);
+      setPlayers(playerResult.players);
+      const firstActive = playerResult.players.find((player) => player.status === "ACTIVE");
+      setSelectedPlayerId(firstActive?.id ?? "");
+      return;
+    }
     const result = await getMajorAccounts(token);
     setAccounts(result.accounts);
-
     const firstAccount = result.accounts[0];
     setSelectedAccountId(firstAccount?.id ?? "");
-
-    if (firstAccount) {
-      await loadPlayers(token, firstAccount.id);
-    } else {
-      setPlayers([]);
-      setSelectedPlayerId("");
-    }
+    if (firstAccount) await loadPlayers(token, firstAccount.id);
+    else { setPlayers([]); setSelectedPlayerId(""); }
   }
 
   async function loadPlayers(token: string, accountId: string) {
-    const result = await getMajorAccountPlayers(token, accountId);
-
+    const result = principalType === "MAJOR_ACCOUNT"
+      ? await getMajorAccountSelfPlayers(token)
+      : await getMajorAccountPlayers(token, accountId);
     setPlayers(result.players);
-
-    const firstActive = result.players.find(
-      (player) => player.status === "ACTIVE",
-    );
-
+    const firstActive = result.players.find((player) => player.status === "ACTIVE");
     setSelectedPlayerId(firstActive?.id ?? "");
   }
 
