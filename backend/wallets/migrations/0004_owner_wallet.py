@@ -41,6 +41,6 @@ class Migration(migrations.Migration):
                 apps.get_model('wallets', 'Wallet').objects.get_or_create(owner_id=owner_id)
                 for owner_id in apps.get_model('accounts', 'User').objects.filter(role='MAJOR_OWNER').values_list('id', flat=True)
             ], migrations.RunPython.noop,
-        ),,
+        ),
 
     ]
