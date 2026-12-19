@@ -377,7 +377,7 @@ class ClaimPCPairingRequestView(APIView):
         except MajorAccount.DoesNotExist:
             return Response({"detail": "Major Account is not active."}, status=403)
         return Response({
-            "detail": "PC pairing approved. The PC can now complete activation.",
+            "detail": "Pairing code accepted for this Major Account. The PC can now complete activation.",
             "installation_id": str(activation_request.installation_id),
             "major_account_id": str(major_account.id),
         }, status=200)
