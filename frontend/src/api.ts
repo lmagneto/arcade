@@ -177,9 +177,10 @@ export function changePassword(
   accessToken: string,
   currentPassword: string,
   newPassword: string,
+  principalType: "OWNER" | "MAJOR_ACCOUNT" = "OWNER",
 ): Promise<ChangePasswordResponse> {
   return apiRequest<ChangePasswordResponse>(
-    "/accounts/change-password/",
+    principalType === "MAJOR_ACCOUNT" ? "/tenants/major-account/change-password/" : "/accounts/change-password/",
     {
       method: "POST",
       body: JSON.stringify({
@@ -568,4 +569,42 @@ export function transferMajorAccountSelfPlayer(accessToken: string, playerSlotId
 
 export function getMajorAccountSelfTransactions(accessToken: string): Promise<MajorAccountTransactionsResponse> {
   return apiRequest<MajorAccountTransactionsResponse>("/wallets/major-account/transactions/", {}, accessToken);
+}
+
+
+export interface OwnerManagedAccount {
+  id: string;
+  name: string;
+  username: string | null;
+  credentials_configured: boolean;
+  is_active: boolean;
+}
+
+export interface OwnerAccountsResponse { accounts: OwnerManagedAccount[]; }
+export interface OwnerWalletResponse { available_balance: string; reserved_balance: string; }
+export interface OwnerTransferResponse { detail: string; reference: string; amount: string; }
+
+export function getOwnerAccounts(token: string): Promise<OwnerAccountsResponse> {
+  return apiRequest("/tenants/owner/major-accounts/credentials/", {}, token);
+}
+export function createOwnerMajorAccount(token: string, name: string): Promise<{id:string;name:string;status:string;wallet_balance:string;credentials_configured:boolean}> {
+  return apiRequest("/tenants/owner/major-accounts/create/", {method:"POST",body:JSON.stringify({name})}, token);
+}
+export function saveOwnerMajorAccountCredentials(token: string, accountId: string, username: string, password: string): Promise<{detail:string;username:string}> {
+  return apiRequest(`/tenants/owner/major-accounts/${encodeURIComponent(accountId)}/credentials/`, {method:"POST",body:JSON.stringify({username,password})}, token);
+}
+export function resetOwnerMajorAccountPassword(token: string, accountId: string, password: string): Promise<{detail:string}> {
+  return apiRequest(`/tenants/owner/major-accounts/${encodeURIComponent(accountId)}/credentials/`, {method:"PUT",body:JSON.stringify({password})}, token);
+}
+export function getOwnerWallet(token: string): Promise<OwnerWalletResponse> {
+  return apiRequest("/wallets/owner/wallet/", {}, token);
+}
+export function allocateOwnerFunds(token: string, accountId: string, amount: string): Promise<OwnerTransferResponse> {
+  return apiRequest("/wallets/owner/wallet/allocate/", {method:"POST",body:JSON.stringify({major_account_id:accountId,amount,idempotency_key:crypto.randomUUID()})}, token);
+}
+export function transferOwnerAccounts(token: string, sourceId: string, destinationId: string, amount: string): Promise<OwnerTransferResponse> {
+  return apiRequest("/wallets/owner/accounts/transfer/", {method:"POST",body:JSON.stringify({source_major_account_id:sourceId,destination_major_account_id:destinationId,amount,idempotency_key:crypto.randomUUID()})}, token);
+}
+export function getMajorAccountSelfTransactions(token: string): Promise<MajorAccountTransactionsResponse> {
+  return apiRequest("/wallets/major-account/transactions/", {}, token);
 }
