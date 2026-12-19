@@ -1887,6 +1887,75 @@ if (role === "PLATFORM_ADMIN") {
     );
   }
 
+  if (principalType === "OWNER") {
+    const selectedOwnerAccount = ownerAccounts.find((item) => item.id === ownerSelectedAccountId);
+    return (
+      <main className="app-shell">
+        <BrandHeader accountName="Owner Control" accountType="MAJOR ACCOUNT OWNER" actions={
+          <div className="header-actions">
+            <button className="icon-button" type="button" onClick={refreshOwnerPortal} disabled={ownerBusy}><RefreshCw size={18}/></button>
+            <button className="logout-button" type="button" onClick={logout}><LogOut size={17}/> Sign out</button>
+          </div>
+        }/>
+        <section className="summary-grid">
+          <article className="summary-card"><Wallet size={21}/><span>Owner wallet available</span><strong>{Number(ownerWallet?.available_balance ?? 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></article>
+          <article className="summary-card"><Building2 size={21}/><span>Major Accounts</span><strong>{ownerAccounts.length}</strong></article>
+          <article className="summary-card"><ShieldCheck size={21}/><span>Accounts with login credentials</span><strong>{ownerAccounts.filter((item)=>item.credentials_configured).length}</strong></article>
+        </section>
+        <StatusMessage/>
+        <section className="management-layout">
+          <div className="management-panel">
+            <div className="panel-heading"><div><span className="eyebrow">YOUR PORTFOLIO</span><h2>Your Major Accounts</h2></div><span className="slot-count">{ownerAccounts.length} accounts</span></div>
+            {ownerAccounts.length === 0 ? <p>You have no Major Accounts yet. Create your first account.</p> :
+              <div className="account-list">{ownerAccounts.map((item)=>(
+                <button type="button" key={item.id} className={`account-row ${ownerSelectedAccountId===item.id?"selected":""}`} onClick={()=>setOwnerSelectedAccountId(item.id)}>
+                  <span className="account-icon"><Wallet size={20}/></span>
+                  <span className="account-details"><strong>{item.name}</strong><small>Login: {item.username || "Not configured"}</small><small>{item.is_active ? "Credentials active" : "Credentials not active"}</small></span>
+                  <span className="account-balance">{item.credentials_configured ? "Ready" : "Setup needed"}</span>
+                </button>
+              ))}</div>
+            }
+          </div>
+          <aside className="management-panel transfer-panel">
+            <div className="panel-heading"><div><span className="eyebrow">CREATE ACCOUNT</span><h2>Add Major Account</h2></div><Plus size={20}/></div>
+            <form className="management-form" onSubmit={handleOwnerCreateAccount}>
+              <label className="credential-field">Major Account name<input value={ownerAccountName} onChange={(e)=>setOwnerAccountName(e.target.value)} maxLength={150} required placeholder="e.g. Arcade Branch Group"/></label>
+              <button className="primary-button" type="submit" disabled={ownerBusy || !ownerAccountName.trim()}>{ownerBusy?"Creating...":"Create Major Account"}</button>
+            </form>
+          </aside>
+        </section>
+        <section className="management-layout">
+          <div className="management-panel">
+            <div className="panel-heading"><div><span className="eyebrow">ACCOUNT LOGIN</span><h2>Manage Major Account credentials</h2></div><KeyRound size={20}/></div>
+            <p>Each Major Account has its own username and password. These credentials are separate from your Owner login.</p>
+            <form className="management-form" onSubmit={handleSaveCredentials}>
+              <label className="credential-field">Major Account<select value={ownerSelectedAccountId} onChange={(e)=>setOwnerSelectedAccountId(e.target.value)} required><option value="">Select account</option>{ownerAccounts.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              {selectedOwnerAccount && <p>Current login: <strong>{selectedOwnerAccount.username || "Not configured"}</strong></p>}
+              <label className="credential-field">Login username<input value={credentialUsername} onChange={(e)=>setCredentialUsername(e.target.value)} autoComplete="off" required placeholder="Unique Major Account username"/></label>
+              <label className="credential-field">Password<input type="password" value={credentialPassword} onChange={(e)=>setCredentialPassword(e.target.value)} autoComplete="new-password" required placeholder="Set or reset password"/></label>
+              <div className="header-actions">
+                <button className="primary-button" type="submit" disabled={ownerBusy || !ownerSelectedAccountId || !credentialUsername.trim() || !credentialPassword}>Save credentials</button>
+                <button className="logout-button" type="button" onClick={handleResetMajorAccountPassword} disabled={ownerBusy || !selectedOwnerAccount?.credentials_configured || !credentialPassword}>Reset password only</button>
+              </div>
+            </form>
+          </div>
+          <aside className="management-panel transfer-panel">
+            <div className="panel-heading"><div><span className="eyebrow">OWNER WALLET</span><h2>Move virtual credits</h2></div><ArrowUpRight size={20}/></div>
+            <form className="management-form" onSubmit={handleOwnerTransfer}>
+              <label className="credential-field">Transfer type<select value={ownerTransferMode} onChange={(e)=>setOwnerTransferMode(e.target.value as "ALLOCATE"|"BETWEEN")}><option value="ALLOCATE">Owner wallet to Major Account</option><option value="BETWEEN">Between my Major Accounts</option></select></label>
+              {ownerTransferMode==="BETWEEN" && <label className="credential-field">From Major Account<select value={ownerSourceId} onChange={(e)=>setOwnerSourceId(e.target.value)} required><option value="">Select source</option>{ownerAccounts.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+              <label className="credential-field">To Major Account<select value={ownerDestinationId} onChange={(e)=>setOwnerDestinationId(e.target.value)} required><option value="">Select destination</option>{ownerAccounts.filter((item)=>ownerTransferMode!=="BETWEEN" || item.id!==ownerSourceId).map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label className="credential-field">Amount<input type="number" min="0.01" step="0.01" value={ownerTransferAmount} onChange={(e)=>setOwnerTransferAmount(e.target.value)} required placeholder="0.00"/></label>
+              <button className="primary-button" type="submit" disabled={ownerBusy || !ownerDestinationId || (ownerTransferMode==="BETWEEN" && (!ownerSourceId || ownerSourceId===ownerDestinationId))}>{ownerBusy?"Processing...":"Transfer funds"}</button>
+            </form>
+            <p className="transfer-note">Transfers are recorded in the ledger. You can only transfer between Major Accounts owned by your Owner account.</p>
+          </aside>
+        </section>
+        <footer className="app-footer"><span>ARCADE</span><span>OWNER ACCOUNT MANAGEMENT</span></footer>
+      </main>
+    );
+  }
+
   return (
     <main className="app-shell">
        <BrandHeader
