@@ -182,16 +182,12 @@ def serialize_bet(bet):
 
 
 def balances_for(bet):
-    """Wallet balances after an action, so the client never has to guess."""
+    """Return only balances belonging to the authenticated Major Account."""
     player_wallet = Wallet.objects.get(player_slot_id=bet.player_slot_id)
     major_wallet = Wallet.objects.get(major_account_id=bet.major_account_id)
-    reserve_wallet = Wallet.objects.filter(platform_reserve=True).first()
     return {
         "player_balance": str(player_wallet.available_balance),
         "major_account_balance": str(major_wallet.available_balance),
-        "platform_reserve_balance": str(
-            reserve_wallet.available_balance if reserve_wallet else "0.00"
-        ),
     }
 
 
