@@ -1,3 +1,4 @@
+from decimal import Decimal
 import uuid
 from rest_framework.test import APITestCase
 from accounts.models import User
@@ -290,3 +291,23 @@ class PlatformOwnerProvisioningTests(APITestCase):
         )
         self.assertEqual(response.status_code, 405)
         self.assertFalse(User.objects.filter(username="bypass-owner").exists())
+
+    def test_platform_can_fund_owner_without_any_major_accounts(self):
+        owner_response = self.client.post(
+            "/api/tenants/owners/",
+            {"username": "fundable-owner"},
+            format="json",
+        )
+        self.assertEqual(owner_response.status_code, 201)
+        owner = User.objects.get(username="fundable-owner")
+        reserve = Wallet.objects.create(platform_reserve=True, available_balance="250.00")
+        funding = self.client.post(
+            "/api/wallets/platform/owners/fund/",
+            {"owner_id": owner.pk, "amount": "125.00", "idempotency_key": str(uuid.uuid4())},
+            format="json",
+        )
+        self.assertEqual(funding.status_code, 201)
+        self.assertEqual(Wallet.objects.get(owner=owner).available_balance, Decimal("125.00"))
+        reserve.refresh_from_db()
+        self.assertEqual(reserve.available_balance, Decimal("125.00"))
+        self.assertEqual(MajorAccount.objects.filter(owner=owner).count(), 0)
