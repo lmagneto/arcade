@@ -89,6 +89,7 @@ class CreateActivationRequestView(APIView):
 
 
 class ActivateDeviceView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [DeviceActivationThrottle]
 
@@ -315,6 +316,7 @@ class ClientUpdateView(APIView):
         }
 
 class CreatePCPairingRequestView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [DeviceActivationThrottle]
 
@@ -382,6 +384,7 @@ class ClaimPCPairingRequestView(APIView):
 
 
 class PCPairingStatusView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [PairingStatusThrottle]
     def get(self, request):
