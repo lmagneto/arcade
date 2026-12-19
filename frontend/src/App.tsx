@@ -31,8 +31,22 @@ import {
   getPlatformReserve,
   getPlatformTransactions,
   issuePlatformCredits,
-  allocatePlatformCredits,
   login,
+  loginMajorAccount,
+  getMajorAccountSelf,
+  getMajorAccountSelfPlayers,
+  getMajorAccountSelfTransactions,
+  transferMajorAccountSelfPlayer,
+  getOwnerAccounts,
+  getOwnerWallet,
+  getOwnerTransactions,
+  createOwnerMajorAccount,
+  saveOwnerMajorAccountCredentials,
+  resetOwnerMajorAccountPassword,
+  allocateOwnerFunds,
+  transferOwnerAccounts,
+  fundPlatformOwnerWallet,
+  type OwnerManagedAccount,
   resetMajorOwnerPassword,
   transferPlayerCredits,
   type MajorAccount,
@@ -47,6 +61,8 @@ function App() {
   // Authentication
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loginMode, setLoginMode] = useState<"OWNER" | "MAJOR_ACCOUNT">(() => (localStorage.getItem("arcade_principal_type") as "OWNER" | "MAJOR_ACCOUNT") || "OWNER");
+  const [principalType, setPrincipalType] = useState(() => localStorage.getItem("arcade_principal_type") || "OWNER");
 const [accessToken, setAccessToken] = useState(
   () => localStorage.getItem("arcade_access") || "",
 );
@@ -109,12 +125,11 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [issueAmount, setIssueAmount] = useState("");
   const [issueDescription, setIssueDescription] = useState("");
 
-  const [allocationAccountId, setAllocationAccountId] = useState("");
-  const [allocationAmount, setAllocationAmount] = useState("");
-  const [allocationDescription, setAllocationDescription] = useState("");
 
   const [issuingCredits, setIssuingCredits] = useState(false);
-  const [allocatingCredits, setAllocatingCredits] = useState(false);
+  const [fundOwnerId, setFundOwnerId] = useState("");
+  const [fundOwnerAmount, setFundOwnerAmount] = useState("");
+  const [fundingOwner, setFundingOwner] = useState(false);
 
   // A generated temporary password is displayed only in this session.
   const [temporaryPassword, setTemporaryPassword] = useState("");
@@ -126,11 +141,24 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [accounts, setAccounts] = useState<MajorAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [players, setPlayers] = useState<ManagedPlayer[]>([]);
+  const [majorAccountTransactions, setMajorAccountTransactions] = useState<PlatformTransaction[]>([]);
   const [selectedPlayerId, setSelectedPlayerId] = useState("");
   const [direction, setDirection] = useState<"CREDIT" | "DEBIT">("CREDIT");
   const [amount, setAmount] = useState("");
   const [transferring, setTransferring] = useState(false);
   const [pairingCode, setPairingCode] = useState("");
+  const [ownerAccounts, setOwnerAccounts] = useState<OwnerManagedAccount[]>([]);
+  const [ownerWallet, setOwnerWallet] = useState<{available_balance:string;reserved_balance:string} | null>(null);
+  const [ownerTransactions, setOwnerTransactions] = useState<PlatformTransaction[]>([]);
+  const [ownerAccountName, setOwnerAccountName] = useState("");
+  const [ownerSelectedAccountId, setOwnerSelectedAccountId] = useState("");
+  const [credentialUsername, setCredentialUsername] = useState("");
+  const [credentialPassword, setCredentialPassword] = useState("");
+  const [ownerTransferAmount, setOwnerTransferAmount] = useState("");
+  const [ownerTransferMode, setOwnerTransferMode] = useState<"ALLOCATE"|"BETWEEN">("ALLOCATE");
+  const [ownerSourceId, setOwnerSourceId] = useState("");
+  const [ownerDestinationId, setOwnerDestinationId] = useState("");
+  const [ownerBusy, setOwnerBusy] = useState(false);
 const [linkingPC, setLinkingPC] = useState(false);
   const selectedAccount = accounts.find(
     (account) => account.id === selectedAccountId,
@@ -176,29 +204,36 @@ const [linkingPC, setLinkingPC] = useState(false);
   // ==========================================
 
   async function loadAccounts(token: string) {
-    const result = await getMajorAccounts(token);
-    setAccounts(result.accounts);
-
-    const firstAccount = result.accounts[0];
-    setSelectedAccountId(firstAccount?.id ?? "");
-
-    if (firstAccount) {
-      await loadPlayers(token, firstAccount.id);
-    } else {
-      setPlayers([]);
-      setSelectedPlayerId("");
+    if (principalType === "MAJOR_ACCOUNT" || loginMode === "MAJOR_ACCOUNT") {
+      const [account, playerResult, transactionResult] = await Promise.all([
+        getMajorAccountSelf(token),
+        getMajorAccountSelfPlayers(token),
+        getMajorAccountSelfTransactions(token),
+      ]);
+      setAccounts([account]);
+      setSelectedAccountId(account.id);
+      setPlayers(playerResult.players);
+      setSelectedPlayerId(playerResult.players.find((p) => p.status === "ACTIVE")?.id ?? "");
+      setMajorAccountTransactions(transactionResult.transactions);
+      return;
     }
+    const [accountResult, walletResult, transactionResult] = await Promise.all([
+      getOwnerAccounts(token), getOwnerWallet(token), getOwnerTransactions(token, 50),
+    ]);
+    setOwnerAccounts(accountResult.accounts);
+    setOwnerWallet(walletResult);
+    setOwnerTransactions(transactionResult.transactions);
+    setOwnerSelectedAccountId(accountResult.accounts[0]?.id ?? "");
+    setOwnerSourceId(accountResult.accounts[0]?.id ?? "");
+    setOwnerDestinationId(accountResult.accounts[1]?.id ?? "");
   }
 
   async function loadPlayers(token: string, accountId: string) {
-    const result = await getMajorAccountPlayers(token, accountId);
-
+    const result = principalType === "MAJOR_ACCOUNT"
+      ? await getMajorAccountSelfPlayers(token)
+      : await getMajorAccountPlayers(token, accountId);
     setPlayers(result.players);
-
-    const firstActive = result.players.find(
-      (player) => player.status === "ACTIVE",
-    );
-
+    const firstActive = result.players.find((player) => player.status === "ACTIVE");
     setSelectedPlayerId(firstActive?.id ?? "");
   }
 
@@ -230,6 +265,7 @@ useEffect(() => {
   async function restoreSession() {
     const savedRefresh = localStorage.getItem("arcade_refresh");
     const savedRole = localStorage.getItem("arcade_role");
+    const savedPrincipal = localStorage.getItem("arcade_principal_type") || "OWNER";
 
     if (!savedRefresh || !savedRole) {
       setAuthInitializing(false);
@@ -246,6 +282,7 @@ useEffect(() => {
       setAccessToken(result.access);
       setRefreshToken(savedRefresh);
       setRole(savedRole);
+      setPrincipalType(savedPrincipal);
 
       const passwordChangeRequired =
         localStorage.getItem("arcade_must_change_password") === "true";
@@ -263,7 +300,9 @@ useEffect(() => {
           loadPlatformAccounts(result.access),
           loadPlatformFinance(result.access),
         ]);
-      } else if (savedRole === "MAJOR_OWNER") {
+      } else if (savedRole === "MAJOR_OWNER" && savedPrincipal === "OWNER") {
+        await loadAccounts(result.access);
+      } else if (savedRole === "MAJOR_ACCOUNT" && savedPrincipal === "MAJOR_ACCOUNT") {
         await loadAccounts(result.access);
       } else {
         throw new Error("Your account role is not recognized.");
@@ -276,6 +315,8 @@ useEffect(() => {
         localStorage.removeItem("arcade_access");
         localStorage.removeItem("arcade_refresh");
         localStorage.removeItem("arcade_role");
+  localStorage.removeItem("arcade_principal_type");
+        localStorage.removeItem("arcade_principal_type");
         localStorage.removeItem("arcade_must_change_password");
 
         setAccessToken("");
@@ -317,15 +358,19 @@ useEffect(() => {
     clearTemporaryPassword();
 
     try {
-      const result = await login(username.trim(), password);
+      const result = loginMode === "MAJOR_ACCOUNT"
+        ? await loginMajorAccount(username.trim(), password)
+        : await login(username.trim(), password);
 
 setAccessToken(result.access);
 setRefreshToken(result.refresh);
-setRole(result.role);
+setRole("role" in result ? result.role : "MAJOR_ACCOUNT");
+setPrincipalType(loginMode);
 
 localStorage.setItem("arcade_access", result.access);
 localStorage.setItem("arcade_refresh", result.refresh);
-localStorage.setItem("arcade_role", result.role);
+localStorage.setItem("arcade_role", "role" in result ? result.role : "MAJOR_ACCOUNT");
+localStorage.setItem("arcade_principal_type", loginMode);
 localStorage.setItem(
   "arcade_must_change_password",
   String(result.must_change_password),
@@ -350,7 +395,7 @@ setPassword("");
       setMustChangePassword(false);
 
 
-      if (result.role === "PLATFORM_ADMIN") {
+      if ("role" in result && result.role === "PLATFORM_ADMIN") {
         clearOwnerDashboard();
 
         await Promise.all([
@@ -359,7 +404,7 @@ setPassword("");
         ]);
 
         setMessage("Platform administrator signed in successfully.");
-      } else if (result.role === "MAJOR_OWNER") {
+      } else if (("role" in result && result.role === "MAJOR_OWNER") || loginMode === "MAJOR_ACCOUNT") {
         clearPlatformDashboard();
         await loadAccounts(result.access);
         setMessage("Signed in successfully.");
@@ -423,8 +468,15 @@ setPassword("");
     setError(false);
 
     try {
-      await changePassword(accessToken, currentPassword, newPassword);
+      await changePassword(accessToken, currentPassword, newPassword, principalType === "MAJOR_ACCOUNT" ? "MAJOR_ACCOUNT" : "OWNER");
 
+      // Password changes invalidate the current token family. Do not leave a
+      // stale refresh token behind for session restoration to reuse.
+      localStorage.removeItem("arcade_access");
+      localStorage.removeItem("arcade_refresh");
+      localStorage.removeItem("arcade_role");
+      localStorage.removeItem("arcade_must_change_password");
+      setRefreshToken("");
       setAccessToken("");
       setRole("");
       setMustChangePassword(false);
@@ -598,75 +650,24 @@ setPassword("");
     }
   }
 
+  async function handleFundOwnerWallet(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!fundOwnerId || !/^\\d+(\\.\\d{1,2})?$/.test(fundOwnerAmount) || Number(fundOwnerAmount) <= 0) {
+      setError(true); setMessage("Select an owner and enter a valid positive amount."); return;
+    }
+    setFundingOwner(true); setError(false); setMessage("");
+    try {
+      const result = await fundPlatformOwnerWallet(accessToken, Number(fundOwnerId), fundOwnerAmount);
+      setFundOwnerAmount("");
+      await loadPlatformFinance(accessToken);
+      setMessage(result.detail + " Reference: " + result.reference);
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to fund owner wallet."); }
+    finally { setFundingOwner(false); }
+  }
+
   // ==========================================
   // Allocate reserve credits to a major account
   // ==========================================
-
-  async function handleAllocateCredits(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-
-    if (!allocationAccountId) {
-      setError(true);
-      setMessage("Select a major account.");
-      return;
-    }
-
-    if (
-      !/^\d+(\.\d{1,2})?$/.test(allocationAmount) ||
-      Number(allocationAmount) <= 0
-    ) {
-      setError(true);
-      setMessage("Enter an amount greater than zero with up to 2 decimal places.");
-      return;
-    }
-
-    if (!allocationDescription.trim()) {
-      setError(true);
-      setMessage("Enter a description for this allocation.");
-      return;
-    }
-
-    setAllocatingCredits(true);
-    setMessage("");
-    setError(false);
-
-    try {
-      const result = await allocatePlatformCredits(
-        accessToken,
-        allocationAccountId,
-        allocationAmount,
-        allocationDescription.trim(),
-      );
-
-      const reference = result.reference;
-
-      setAllocationAmount("");
-      setAllocationDescription("");
-      setMessage(`Credits allocated successfully. Reference: ${reference}`);
-
-      try {
-        await Promise.all([
-          loadPlatformFinance(accessToken),
-          loadPlatformAccounts(accessToken),
-        ]);
-      } catch {
-        setError(true);
-        setMessage(
-          `Credits were allocated successfully (Reference: ${reference}), but refreshing the dashboard failed. Use Refresh to reload the data.`,
-        );
-      }
-    } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to allocate virtual credits.",
-      );
-    } finally {
-      setAllocatingCredits(false);
-    }
-  }
-
 
   // ==========================================
   // Refresh data
@@ -694,24 +695,6 @@ setPassword("");
     }
   }
 
-  async function handleAccountChange(accountId: string) {
-    setSelectedAccountId(accountId);
-    setMessage("");
-    setError(false);
-    setLoading(true);
-
-    try {
-      await loadPlayers(accessToken, accountId);
-    } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to load players.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
 async function refreshOwnerData() {
   if (!accessToken) return;
 
@@ -720,28 +703,17 @@ async function refreshOwnerData() {
   setError(false);
 
   try {
-    const result = await getMajorAccounts(accessToken);
-
-    setAccounts(result.accounts);
-
-    // Preserve the selected account if it still exists.
-    const accountStillExists = result.accounts.some(
-      (account) => account.id === selectedAccountId,
-    );
-
-    const accountToLoad = accountStillExists
-      ? selectedAccountId
-      : result.accounts[0]?.id ?? "";
-
-    setSelectedAccountId(accountToLoad);
-
-    if (accountToLoad) {
-      await loadPlayers(accessToken, accountToLoad);
+    if (principalType === "MAJOR_ACCOUNT") {
+      await loadAccounts(accessToken);
     } else {
-      setPlayers([]);
-      setSelectedPlayerId("");
+      const result = await getMajorAccounts(accessToken);
+      setAccounts(result.accounts);
+      const accountStillExists = result.accounts.some((account) => account.id === selectedAccountId);
+      const accountToLoad = accountStillExists ? selectedAccountId : result.accounts[0]?.id ?? "";
+      setSelectedAccountId(accountToLoad);
+      if (accountToLoad) await loadPlayers(accessToken, accountToLoad);
+      else { setPlayers([]); setSelectedPlayerId(""); }
     }
-
     setMessage("Account details and balances refreshed.");
 
   } catch (err) {
@@ -782,20 +754,19 @@ async function refreshOwnerData() {
     setError(false);
 
     try {
-      const result = await transferPlayerCredits(
-        accessToken,
-        selectedAccountId,
-        selectedPlayerId,
-        direction,
-        amount,
-      );
+      const result = principalType === "MAJOR_ACCOUNT"
+        ? await transferMajorAccountSelfPlayer(accessToken, selectedPlayerId, direction, amount)
+        : await transferPlayerCredits(accessToken, selectedAccountId, selectedPlayerId, direction, amount);
 
       setMessage(`${result.detail} Reference: ${result.reference}`);
       setAmount("");
-
-      const accountResult = await getMajorAccounts(accessToken);
-      setAccounts(accountResult.accounts);
-      await loadPlayers(accessToken, selectedAccountId);
+      if (principalType === "MAJOR_ACCOUNT") {
+        await loadAccounts(accessToken);
+      } else {
+        const accountResult = await getMajorAccounts(accessToken);
+        setAccounts(accountResult.accounts);
+        await loadPlayers(accessToken, selectedAccountId);
+      }
     } catch (err) {
       setError(true);
       setMessage(
@@ -839,6 +810,68 @@ async function handleLinkPC(event: React.FormEvent<HTMLFormElement>) {
 
 
 
+  async function refreshOwnerPortal() {
+    setOwnerBusy(true);
+    try { await loadAccounts(accessToken); setMessage("Owner accounts and wallet refreshed."); setError(false); }
+    catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to refresh owner data."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleOwnerCreateAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ownerAccountName.trim()) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await createOwnerMajorAccount(accessToken, ownerAccountName.trim());
+      setOwnerAccountName("");
+      await loadAccounts(accessToken);
+      setMessage("Major Account created. Set its independent login credentials below.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to create Major Account."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleSaveCredentials(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ownerSelectedAccountId || !credentialUsername.trim() || !credentialPassword) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await saveOwnerMajorAccountCredentials(accessToken, ownerSelectedAccountId, credentialUsername.trim(), credentialPassword);
+      setCredentialPassword("");
+      const updated = await getOwnerAccounts(accessToken);
+      setOwnerAccounts(updated.accounts);
+      setMessage("Independent Major Account login credentials saved.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to save credentials."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleResetMajorAccountPassword() {
+    if (!ownerSelectedAccountId || !credentialPassword) return;
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      await resetOwnerMajorAccountPassword(accessToken, ownerSelectedAccountId, credentialPassword);
+      setCredentialPassword("");
+      setMessage("Major Account password reset. Existing Major Account sessions are invalidated.");
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Unable to reset password."); }
+    finally { setOwnerBusy(false); }
+  }
+
+  async function handleOwnerTransfer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!/^\\d+(\\.\\d{1,2})?$/.test(ownerTransferAmount) || Number(ownerTransferAmount) <= 0) {
+      setError(true); setMessage("Enter a positive amount with up to two decimal places."); return;
+    }
+    setOwnerBusy(true); setMessage(""); setError(false);
+    try {
+      const result = ownerTransferMode === "ALLOCATE"
+        ? await allocateOwnerFunds(accessToken, ownerDestinationId, ownerTransferAmount)
+        : await transferOwnerAccounts(accessToken, ownerSourceId, ownerDestinationId, ownerTransferAmount);
+      setOwnerTransferAmount("");
+      await loadAccounts(accessToken);
+      setMessage(result.detail + " Reference: " + result.reference);
+    } catch (err) { setError(true); setMessage(err instanceof Error ? err.message : "Transfer failed."); }
+    finally { setOwnerBusy(false); }
+  }
+
   // ==========================================
   // Logout
   // ==========================================
@@ -848,12 +881,15 @@ function logout() {
   localStorage.removeItem("arcade_access");
   localStorage.removeItem("arcade_refresh");
   localStorage.removeItem("arcade_role");
+  localStorage.removeItem("arcade_principal_type");
   localStorage.removeItem("arcade_must_change_password");
 
   // Clear authentication state.
   setAccessToken("");
   setRefreshToken("");
   setRole("");
+  setPrincipalType("OWNER");
+  setLoginMode("OWNER");
   setPassword("");
   setMustChangePassword(false);
 
@@ -931,7 +967,7 @@ function DashboardSidebar({
         <div className="brand-mark">A</div>
         <div>
           <strong>ARCADE</strong>
-          <span>{role === "PLATFORM_ADMIN" ? "PLATFORM ADMIN" : "MAJOR OWNER"}</span>
+          <span>{role === "PLATFORM_ADMIN" ? "PLATFORM ADMIN" : role === "MAJOR_ACCOUNT" ? "MAJOR ACCOUNT" : "MAJOR OWNER"}</span>
         </div>
       </div>
 
@@ -1111,6 +1147,13 @@ function DashboardSidebar({
           </p>
 
           <form onSubmit={handleLogin} className="management-form">
+            <label className="credential-field">
+              Sign-in type
+              <select value={loginMode} onChange={(event) => setLoginMode(event.target.value as "OWNER" | "MAJOR_ACCOUNT")}>
+                <option value="OWNER">Major Account Owner</option>
+                <option value="MAJOR_ACCOUNT">Major Account</option>
+              </select>
+            </label>
             <label className="credential-field">
               Username
               <input
@@ -1329,7 +1372,6 @@ if (role === "PLATFORM_ADMIN") {
                 type="submit"
                 disabled={
                   issuingCredits ||
-                  allocatingCredits ||
                   loading ||
                   !issueAmount ||
                   !issueDescription.trim()
@@ -1341,91 +1383,12 @@ if (role === "PLATFORM_ADMIN") {
           </div>
 
           <aside className="management-panel transfer-panel">
-            <div className="panel-heading">
-              <div>
-                <span className="eyebrow">CREDIT ALLOCATION</span>
-                <h2>Allocate to major account</h2>
-              </div>
-              <ArrowDownLeft size={20} />
-            </div>
-
-            <p>
-              Move credits from the platform reserve to an active major
-              account.
-            </p>
-
-            <form
-              onSubmit={handleAllocateCredits}
-              className="management-form"
-            >
-              <label className="credential-field">
-                Major account
-                <select
-                  value={allocationAccountId}
-                  onChange={(event) =>
-                    setAllocationAccountId(event.target.value)
-                  }
-                  required
-                  disabled={allocatingCredits || loading}
-                >
-                  <option value="">Select a major account</option>
-                  {platformAccounts
-                    .filter((account) => account.status === "ACTIVE")
-                    .map((account) => (
-                      <option key={account.id} value={account.id}>
-                        {account.name} — {account.owner_username}
-                      </option>
-                    ))}
-                </select>
-              </label>
-
-              <label className="credential-field">
-                Amount
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  value={allocationAmount}
-                  onChange={(event) =>
-                    setAllocationAmount(event.target.value)
-                  }
-                  placeholder="e.g. 500.00"
-                  required
-                  disabled={allocatingCredits || loading}
-                />
-              </label>
-
-              <label className="credential-field">
-                Description
-                <input
-                  value={allocationDescription}
-                  onChange={(event) =>
-                    setAllocationDescription(event.target.value)
-                  }
-                  maxLength={255}
-                  placeholder="Reason for allocation"
-                  required
-                  disabled={allocatingCredits || loading}
-                />
-              </label>
-
-              <button
-                className="primary-button"
-                type="submit"
-                disabled={
-                  allocatingCredits ||
-                  issuingCredits ||
-                  loading ||
-                  !allocationAccountId ||
-                  !allocationAmount ||
-                  !allocationDescription.trim()
-                }
-              >
-                {allocatingCredits ? "Allocating..." : "Allocate credits"}
-              </button>
-
-
+            <div className="panel-heading"><div><span className="eyebrow">OWNER FUNDING</span><h2>Fund Owner wallet</h2></div><Wallet size={20}/></div>
+            <p>Transfer credits from the platform reserve to an Owner wallet. The Owner can then distribute them to their own Major Accounts.</p>
+            <form onSubmit={handleFundOwnerWallet} className="management-form">
+              <label className="credential-field">Major Account Owner<select value={fundOwnerId} onChange={(event)=>setFundOwnerId(event.target.value)} required disabled={fundingOwner || loading}><option value="">Select owner</option>{Array.from(new Map(platformAccounts.map((account)=>[account.owner_id,account])).values()).map((account)=><option key={account.owner_id} value={String(account.owner_id)}>{account.owner_username}</option>)}</select></label>
+              <label className="credential-field">Amount<input type="number" min="0.01" step="0.01" value={fundOwnerAmount} onChange={(event)=>setFundOwnerAmount(event.target.value)} required placeholder="e.g. 1000.00" disabled={fundingOwner || loading}/></label>
+              <button className="primary-button" type="submit" disabled={fundingOwner || loading || !fundOwnerId || !fundOwnerAmount}>{fundingOwner?"Funding...":"Fund Owner wallet"}</button>
             </form>
           </aside>
         </section>
@@ -1511,8 +1474,7 @@ if (role === "PLATFORM_ADMIN") {
         </div>
 
         <p>
-          Open ARCADE on the Windows PC and enter the pairing code
-          displayed on its screen below.
+          Enter the pairing code displayed by the PC to link it to this Major Account.
         </p>
 
         <form onSubmit={handleLinkPC} className="connect-form">
@@ -1541,7 +1503,7 @@ if (role === "PLATFORM_ADMIN") {
             type="submit"
             disabled={linkingPC || pairingCode.length !== 8}
           >
-            {linkingPC ? "Linking PC..." : "Approve and link PC"}
+            {linkingPC ? "Linking PC..." : "Link this PC"}
           </button>
         </form>
       </section>
@@ -1767,7 +1729,7 @@ if (role === "PLATFORM_ADMIN") {
   // Major-account owner dashboard
   // ==========================================
 
-  if (role !== "MAJOR_OWNER") {
+  if (role !== "MAJOR_OWNER" && role !== "MAJOR_ACCOUNT") {
     return (
       <main className="app-shell auth-shell">
         <section className="login-panel">
@@ -1781,11 +1743,105 @@ if (role === "PLATFORM_ADMIN") {
     );
   }
 
+  if (principalType === "OWNER") {
+    const selectedOwnerAccount = ownerAccounts.find((item) => item.id === ownerSelectedAccountId);
+    return (
+      <main className="app-shell">
+        <BrandHeader accountName="Owner Control" accountType="MAJOR ACCOUNT OWNER" actions={
+          <div className="header-actions">
+            <button className="icon-button" type="button" onClick={refreshOwnerPortal} disabled={ownerBusy}><RefreshCw size={18}/></button>
+            <button className="logout-button" type="button" onClick={logout}><LogOut size={17}/> Sign out</button>
+          </div>
+        }/>
+        <section className="summary-grid">
+          <article className="summary-card"><Wallet size={21}/><span>Owner wallet available</span><strong>{Number(ownerWallet?.available_balance ?? 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></article>
+          <article className="summary-card"><Building2 size={21}/><span>Major Accounts</span><strong>{ownerAccounts.length}</strong></article>
+          <article className="summary-card"><ShieldCheck size={21}/><span>Accounts with login credentials</span><strong>{ownerAccounts.filter((item)=>item.credentials_configured).length}</strong></article>
+        </section>
+        <StatusMessage/>
+        <section className="management-layout">
+          <div className="management-panel">
+            <div className="panel-heading"><div><span className="eyebrow">YOUR PORTFOLIO</span><h2>Your Major Accounts</h2></div><span className="slot-count">{ownerAccounts.length} accounts</span></div>
+            {ownerAccounts.length === 0 ? <p>You have no Major Accounts yet. Create your first account.</p> :
+              <div className="account-list">{ownerAccounts.map((item)=>(
+                <button type="button" key={item.id} className={`account-row ${ownerSelectedAccountId===item.id?"selected":""}`} onClick={()=>setOwnerSelectedAccountId(item.id)}>
+                  <span className="account-icon"><Wallet size={20}/></span>
+                  <span className="account-details"><strong>{item.name}</strong><small>Login: {item.username || "Not configured"}</small><small>{item.is_active ? "Credentials active" : "Credentials not active"} · {item.status}</small></span>
+                  <span className="account-balance">{Number(item.wallet_balance || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<small>Credits</small></span>
+                </button>
+              ))}</div>
+            }
+          </div>
+          <aside className="management-panel transfer-panel">
+            <div className="panel-heading"><div><span className="eyebrow">CREATE ACCOUNT</span><h2>Add Major Account</h2></div><Plus size={20}/></div>
+            <form className="management-form" onSubmit={handleOwnerCreateAccount}>
+              <label className="credential-field">Major Account name<input value={ownerAccountName} onChange={(e)=>setOwnerAccountName(e.target.value)} maxLength={150} required placeholder="e.g. Arcade Branch Group"/></label>
+              <button className="primary-button" type="submit" disabled={ownerBusy || !ownerAccountName.trim()}>{ownerBusy?"Creating...":"Create Major Account"}</button>
+            </form>
+          </aside>
+        </section>
+        <section className="management-layout">
+          <div className="management-panel">
+            <div className="panel-heading"><div><span className="eyebrow">ACCOUNT LOGIN</span><h2>Manage Major Account credentials</h2></div><KeyRound size={20}/></div>
+            <p>Each Major Account has its own username and password. These credentials are separate from your Owner login.</p>
+            <form className="management-form" onSubmit={handleSaveCredentials}>
+              <label className="credential-field">Major Account<select value={ownerSelectedAccountId} onChange={(e)=>setOwnerSelectedAccountId(e.target.value)} required><option value="">Select account</option>{ownerAccounts.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              {selectedOwnerAccount && <p>Current login: <strong>{selectedOwnerAccount.username || "Not configured"}</strong></p>}
+              <label className="credential-field">Login username<input value={credentialUsername} onChange={(e)=>setCredentialUsername(e.target.value)} autoComplete="off" required placeholder="Unique Major Account username"/></label>
+              <label className="credential-field">Password<input type="password" value={credentialPassword} onChange={(e)=>setCredentialPassword(e.target.value)} autoComplete="new-password" required placeholder="Set or reset password"/></label>
+              <div className="header-actions">
+                <button className="primary-button" type="submit" disabled={ownerBusy || !ownerSelectedAccountId || !credentialUsername.trim() || !credentialPassword}>Save credentials</button>
+                <button className="logout-button" type="button" onClick={handleResetMajorAccountPassword} disabled={ownerBusy || !selectedOwnerAccount?.credentials_configured || !credentialPassword}>Reset password only</button>
+              </div>
+            </form>
+          </div>
+          <aside className="management-panel transfer-panel">
+            <div className="panel-heading"><div><span className="eyebrow">OWNER WALLET</span><h2>Move virtual credits</h2></div><ArrowUpRight size={20}/></div>
+            <form className="management-form" onSubmit={handleOwnerTransfer}>
+              <label className="credential-field">Transfer type<select value={ownerTransferMode} onChange={(e)=>setOwnerTransferMode(e.target.value as "ALLOCATE"|"BETWEEN")}><option value="ALLOCATE">Owner wallet to Major Account</option><option value="BETWEEN">Between my Major Accounts</option></select></label>
+              {ownerTransferMode==="BETWEEN" && <label className="credential-field">From Major Account<select value={ownerSourceId} onChange={(e)=>setOwnerSourceId(e.target.value)} required><option value="">Select source</option>{ownerAccounts.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+              <label className="credential-field">To Major Account<select value={ownerDestinationId} onChange={(e)=>setOwnerDestinationId(e.target.value)} required><option value="">Select destination</option>{ownerAccounts.filter((item)=>ownerTransferMode!=="BETWEEN" || item.id!==ownerSourceId).map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label className="credential-field">Amount<input type="number" min="0.01" step="0.01" value={ownerTransferAmount} onChange={(e)=>setOwnerTransferAmount(e.target.value)} required placeholder="0.00"/></label>
+              <button className="primary-button" type="submit" disabled={ownerBusy || !ownerDestinationId || (ownerTransferMode==="BETWEEN" && (!ownerSourceId || ownerSourceId===ownerDestinationId))}>{ownerBusy?"Processing...":"Transfer funds"}</button>
+            </form>
+            <p className="transfer-note">Transfers are recorded in the ledger. You can only transfer between Major Accounts owned by your Owner account.</p>
+          </aside>
+        </section>
+        <section className="management-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">OWNER FINANCIAL AUDIT TRAIL</span><h2>Wallet transactions</h2></div>
+            <span className="slot-count">Latest {ownerTransactions.length}</span>
+          </div>
+          <p>Track platform funding into your Owner wallet, allocations to your Major Accounts, and transfers between your accounts.</p>
+          {ownerTransactions.length === 0 ? <p>No owner wallet transactions are available yet.</p> : (
+            <div className="transaction-table-wrap">
+              <table className="transaction-table">
+                <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Reference</th><th>Your ledger entries</th></tr></thead>
+                <tbody>{ownerTransactions.map((item)=>(
+                  <tr key={item.id}>
+                    <td>{new Date(item.created_at).toLocaleString()}</td>
+                    <td>{item.transaction_type}</td>
+                    <td>{item.description}</td>
+                    <td className="transaction-reference">{item.reference}</td>
+                    <td>{item.entries.map((entry,index)=>(
+                      <div key={`${item.id}-${index}`}><strong>{entry.direction}</strong> {entry.wallet_name}: {Number(entry.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                    ))}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <footer className="app-footer"><span>ARCADE</span><span>OWNER ACCOUNT MANAGEMENT</span></footer>
+      </main>
+    );
+  }
+
   return (
     <main className="app-shell">
        <BrandHeader
         accountName={selectedAccount?.name || "Major Account"}
-        accountType="MAJOR ACCOUNT OWNER"
+        accountType={principalType === "MAJOR_ACCOUNT" ? "MAJOR ACCOUNT" : "MAJOR ACCOUNT OWNER"}
         actions={
           <div className="header-actions">
             <button
@@ -1825,8 +1881,7 @@ if (role === "PLATFORM_ADMIN") {
         </div>
 
         <p>
-          Open ARCADE on the Windows PC and enter the pairing code
-          displayed on its screen below.
+          Enter the pairing code displayed on the Windows PC to link it to this Major Account.
         </p>
 
         <form onSubmit={handleLinkPC} className="connect-form">
@@ -1855,7 +1910,7 @@ if (role === "PLATFORM_ADMIN") {
             type="submit"
             disabled={linkingPC || pairingCode.length !== 8}
           >
-            {linkingPC ? "Linking PC..." : "Approve and link PC"}
+            {linkingPC ? "Linking PC..." : "Link this PC"}
           </button>
         </form>
       </section>
@@ -1867,41 +1922,21 @@ if (role === "PLATFORM_ADMIN") {
         <div className="management-panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">YOUR ACCOUNTS</span>
-              <h2>Select major account</h2>
+              <span className="eyebrow">ACCOUNT OVERVIEW</span>
+              <h2>Your Major Account</h2>
             </div>
           </div>
 
-          {accounts.length === 0 ? (
-            <p>No major accounts are assigned to this user.</p>
-          ) : (
-            <div className="account-list">
-              {accounts.map((account) => (
-                <button
-                  key={account.id}
-                  type="button"
-                  className={`account-row ${
-                    selectedAccountId === account.id ? "selected" : ""
-                  }`}
-                  onClick={() => handleAccountChange(account.id)}
-                  disabled={loading || transferring}
-                >
-                  <span className="account-icon">
-                    <Wallet size={20} />
-                  </span>
-
-                  <span className="account-details">
-                    <strong>{account.name}</strong>
-                    <small>{account.status}</small>
-                  </span>
-
-                  <span className="account-balance">
-                    {account.wallet_balance}
-                  </span>
-                </button>
-              ))}
+          {selectedAccount ? (
+            <div className="account-row selected" aria-label="Signed-in Major Account">
+              <span className="account-icon"><Wallet size={20} /></span>
+              <span className="account-details">
+                <strong>{selectedAccount.name}</strong>
+                <small>{selectedAccount.status} · Signed in with this account's credentials</small>
+              </span>
+              <span className="account-balance">{Number(selectedAccount.wallet_balance).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<small>Credits</small></span>
             </div>
-          )}
+          ) : <p>Unable to load this Major Account.</p>}
 
           <div className="panel-heading players-heading">
             <div>
@@ -2092,6 +2127,31 @@ if (role === "PLATFORM_ADMIN") {
 
 
 
+      <section className="management-panel">
+        <div className="panel-heading">
+          <div><span className="eyebrow">ACCOUNT AUDIT TRAIL</span><h2>Recent transactions</h2></div>
+          <span className="slot-count">Latest {majorAccountTransactions.length}</span>
+        </div>
+        <p>Transactions for this Major Account and its player wallets only.</p>
+        {majorAccountTransactions.length === 0 ? <p>No transactions are available yet.</p> : (
+          <div className="transaction-table-wrap">
+            <table className="transaction-table">
+              <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Reference</th><th>Account entries</th></tr></thead>
+              <tbody>{majorAccountTransactions.map((item)=>(
+                <tr key={item.id}>
+                  <td>{new Date(item.created_at).toLocaleString()}</td>
+                  <td>{item.transaction_type}</td>
+                  <td>{item.description}</td>
+                  <td className="transaction-reference">{item.reference}</td>
+                  <td>{item.entries.map((entry,index)=>(
+                    <div key={`${item.id}-${index}`}><strong>{entry.direction}</strong> {entry.wallet_name}: {Number(entry.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                  ))}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <footer className="app-footer">
         <span>ARCADE </span>
         <span>POWERED BY MDMIT 2026</span>

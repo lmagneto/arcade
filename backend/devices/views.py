@@ -2,6 +2,7 @@ import logging
 import re
 from uuid import UUID
 from devices.authentication import DeviceCredentialAuthentication
+from tenants.authentication import MajorAccountJWTAuthentication
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.cache import cache
@@ -88,6 +89,7 @@ class CreateActivationRequestView(APIView):
 
 
 class ActivateDeviceView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [DeviceActivationThrottle]
 
@@ -314,6 +316,7 @@ class ClientUpdateView(APIView):
         }
 
 class CreatePCPairingRequestView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [DeviceActivationThrottle]
 
@@ -340,97 +343,48 @@ class CreatePCPairingRequestView(APIView):
 
 
 class ClaimPCPairingRequestView(APIView):
-    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+    authentication_classes = [MajorAccountJWTAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         pairing_code = request.data.get("pairing_code")
-
         if not isinstance(pairing_code, str) or not pairing_code.strip():
-            return Response(
-                {"detail": "pairing_code is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return Response({"detail": "pairing_code is required."}, status=400)
 
-        owner_accounts = MajorAccount.objects.filter(
-            owner=request.user,
-            status=MajorAccount.Status.ACTIVE,
-        )
-
-        if owner_accounts.count() != 1:
-            return Response(
-                {
-                    "detail": (
-                        "Your user account must own exactly one active "
-                        "major account to link a PC."
-                    )
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        credential = request.auth
+        major_account = credential.major_account
+        if credential.must_change_password:
+            return Response({"detail": "Change the Major Account password before linking a PC."}, status=403)
 
         from devices.services.activation import _hash_code
-
         code_hash = _hash_code(pairing_code.strip().upper())
-
         try:
             with transaction.atomic():
-                activation_request = (
-                    DeviceActivationRequest.objects.select_for_update()
-                    .get(code_hash=code_hash)
-                )
-
+                activation_request = DeviceActivationRequest.objects.select_for_update().get(code_hash=code_hash)
                 if activation_request.major_account_id is not None:
-                    return Response(
-                        {"detail": "This code has already been claimed."},
-                        status=status.HTTP_409_CONFLICT,
-                    )
-
+                    return Response({"detail": "This code has already been claimed."}, status=409)
                 if activation_request.consumed_at is not None:
-                    return Response(
-                        {"detail": "This code has already been used."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
+                    return Response({"detail": "This code has already been used."}, status=400)
                 if activation_request.expires_at <= timezone.now():
-                    return Response(
-                        {"detail": "This pairing code has expired."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-                major_account = owner_accounts.first()
-
-                if DeviceInstallation.objects.filter(
-                    major_account=major_account,
-                    status=DeviceInstallation.Status.ACTIVE,
-                ).exists():
-                    return Response(
-                        {
-                            "detail": (
-                                "This major account already has an active PC. "
-                                "Revoke it before linking another."
-                            )
-                        },
-                        status=status.HTTP_409_CONFLICT,
-                    )
-
-                activation_request.major_account = major_account
+                    return Response({"detail": "This pairing code has expired."}, status=400)
+                account = MajorAccount.objects.select_for_update().get(pk=major_account.pk, status=MajorAccount.Status.ACTIVE)
+                if DeviceInstallation.objects.filter(major_account=account, status=DeviceInstallation.Status.ACTIVE).exists():
+                    return Response({"detail": "This Major Account already has an active PC. Revoke it before linking another."}, status=409)
+                activation_request.major_account = account
                 activation_request.save(update_fields=["major_account"])
-
         except DeviceActivationRequest.DoesNotExist:
-            return Response(
-                {"detail": "Invalid pairing code."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        return Response(
-            {
-                "detail": "PC pairing approved. The PC can now complete activation.",
-                "installation_id": str(activation_request.installation_id),
-            },
-            status=status.HTTP_200_OK,
-        )
+            return Response({"detail": "Invalid pairing code."}, status=404)
+        except MajorAccount.DoesNotExist:
+            return Response({"detail": "Major Account is not active."}, status=403)
+        return Response({
+            "detail": "Pairing code accepted for this Major Account. The PC can now complete activation.",
+            "installation_id": str(activation_request.installation_id),
+            "major_account_id": str(major_account.id),
+        }, status=200)
 
 
 class PCPairingStatusView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [PairingStatusThrottle]
     def get(self, request):

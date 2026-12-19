@@ -140,6 +140,7 @@ class PlatformMajorAccountListCreateView(APIView):
                 )
 
                 Wallet.objects.create(major_account=account)
+                Wallet.objects.get_or_create(owner=owner)
 
         except DjangoValidationError as exc:
             return Response(

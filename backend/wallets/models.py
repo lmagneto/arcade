@@ -26,6 +26,10 @@ class Wallet(models.Model):
         blank=True,
         related_name="wallet",
     )
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        null=True, blank=True, related_name="owner_wallet",
+    )
     platform_reserve = models.BooleanField(default=False)
     available_balance = models.DecimalField(
         max_digits=18,
@@ -48,16 +52,25 @@ class Wallet(models.Model):
                         major_account__isnull=False,
                         player_slot__isnull=True,
                         platform_reserve=False,
+                        owner__isnull=True,
                     )
                     | Q(
                         major_account__isnull=True,
                         player_slot__isnull=False,
                         platform_reserve=False,
+                        owner__isnull=True,
                     )
                     | Q(
                         major_account__isnull=True,
                         player_slot__isnull=True,
                         platform_reserve=True,
+                        owner__isnull=True,
+                    )
+                    | Q(
+                        major_account__isnull=True,
+                        player_slot__isnull=True,
+                        platform_reserve=False,
+                        owner__isnull=False,
                     )
                 ),
                 name="wallet_exactly_one_owner",
@@ -80,9 +93,10 @@ class Wallet(models.Model):
     def __str__(self):
         if self.platform_reserve:
             return "Platform virtual-credit reserve"
-
-        owner = self.major_account or self.player_slot
-        return f"Wallet for {owner}"
+        if self.owner_id:
+            return f"Owner wallet for {self.owner}"
+        wallet_owner = self.major_account or self.player_slot
+        return f"Wallet for {wallet_owner}"
 
 
 class LedgerTransaction(models.Model):
@@ -93,6 +107,9 @@ class LedgerTransaction(models.Model):
         RELEASE = "RELEASE", "Reservation release"
         SETTLEMENT = "SETTLEMENT", "Game settlement"
         ADJUSTMENT = "ADJUSTMENT", "Administrative adjustment"
+        OWNER_FUNDING = "OWNER_FUNDING", "Platform to owner funding"
+        OWNER_ALLOCATION = "OWNER_ALLOCATION", "Owner allocation to Major Account"
+        OWNER_TRANSFER = "OWNER_TRANSFER", "Owner transfer between Major Accounts"
 
     id = models.UUIDField(
         primary_key=True,

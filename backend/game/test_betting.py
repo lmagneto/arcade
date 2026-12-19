@@ -291,6 +291,8 @@ class BettingApiTests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["player_balance"], "30.00")
+        self.assertEqual(response.data["major_account_balance"], "500.00")
+        self.assertNotIn("platform_reserve_balance", response.data)
 
         start_round(game_round.id)
         crash_round(game_round.id)
@@ -330,3 +332,76 @@ class BettingApiTests(TestCase):
             format="json",
         )
         self.assertIn(anonymous.status_code, (401, 403))
+
+    def test_device_cannot_read_or_debit_another_major_accounts_player(self):
+        other_owner = User.objects.create_user(
+            username="other-game-owner",
+            password="OtherOwnerPassword123!",
+            role=User.Role.MAJOR_OWNER,
+        )
+        other_account = MajorAccount.objects.create(
+            name="Other Arcade",
+            owner=other_owner,
+        )
+        Wallet.objects.create(
+            major_account=other_account,
+            available_balance=D("700.00"),
+        )
+        other_slot = PlayerSlot.objects.create(
+            major_account=other_account,
+            slot_number=2,
+            status=PlayerSlot.Status.ACTIVE,
+        )
+        other_player_wallet = Wallet.objects.create(
+            player_slot=other_slot,
+            available_balance=D("80.00"),
+        )
+
+        game_round = create_waiting_round()
+        other_bet = place_bet(
+            major_account_id=other_account.id,
+            slot_number=2,
+            stake=D("10.00"),
+        )
+
+        # This device is paired only to self.account. The same slot number
+        # exists in both accounts, so the API must resolve it within the
+        # authenticated installation's account, never by a client-supplied ID.
+        response = self.client.get("/api/devices/player-slots/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [player["slot_number"] for player in response.data["players"]],
+            [2],
+        )
+        self.assertEqual(
+            response.data["players"][0]["wallet_balance"],
+            "50.00",
+        )
+
+        response = self.client.get("/api/game/bets/current/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["bets"], [])
+
+        response = self.client.post(
+            "/api/game/bets/",
+            {"slot_number": 2, "amount": "5.00", "major_account_id": str(other_account.id)},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["player_balance"], "45.00")
+
+        self.player_wallet.refresh_from_db()
+        other_player_wallet.refresh_from_db()
+        self.assertEqual(self.player_wallet.available_balance, D("45.00"))
+        self.assertEqual(self.player_wallet.reserved_balance, D("5.00"))
+        self.assertEqual(other_player_wallet.available_balance, D("70.00"))
+        self.assertEqual(other_player_wallet.reserved_balance, D("10.00"))
+
+        # The device sees only its own account's bet, even though another
+        # account already has a bet for the same round and slot number.
+        response = self.client.get("/api/game/bets/current/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["bets"]), 1)
+        self.assertEqual(response.data["bets"][0]["slot_number"], 2)
+        self.assertNotEqual(response.data["bets"][0]["id"], str(other_bet.id))
+

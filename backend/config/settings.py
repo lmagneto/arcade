@@ -119,7 +119,7 @@ if database_url:
             "HOST": parsed_database_url.hostname,
             "PORT": str(parsed_database_url.port or 5432),
             "OPTIONS": {
-                "sslmode": "require",
+                "sslmode": os.getenv("DB_SSLMODE", "require"),
             },
         }
     }
@@ -133,7 +133,7 @@ else:
             "HOST": os.getenv("DB_HOST", "127.0.0.1"),
             "PORT": os.getenv("DB_PORT", "5432"),
             "OPTIONS": {
-                "sslmode": "require",
+                "sslmode": os.getenv("DB_SSLMODE", "require"),
             },
         }
     }
@@ -199,7 +199,7 @@ GAME_CLIENT_RELEASE_TAG = os.getenv("GAME_CLIENT_RELEASE_TAG", "").strip()
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "accounts.authentication.OwnerUserJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
