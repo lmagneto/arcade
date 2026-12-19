@@ -91,7 +91,7 @@ class PlatformOwnerListCreateView(APIView):
             return Response({"detail": "The Owner could not be created because of a conflicting record."}, status=409)
         return Response({
             "detail": "Owner account created independently. No Major Account was created.",
-            "owner": {"id": owner.pk, "username": owner.username, "email": owner.email, "wallet_balance": "0.00", "major_account_count": 0},
+            "owner": {"id": owner.pk, "username": owner.username, "email": owner.email, "wallet_balance": "0.00", "major_account_count": 0, "is_active": owner.is_active},
             "temporary_password": temporary_password,
         }, status=201)
 
