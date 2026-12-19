@@ -170,3 +170,53 @@ class OwnerWalletFlowTests(TestCase):
             "idempotency_key": str(uuid.uuid4()),
         })
         self.assertEqual(response.status_code, 403)
+
+    def test_owner_ledger_shows_funding_allocations_and_own_account_transfers_only(self):
+        self.authenticate(self.admin)
+        funding = self.post("/api/wallets/platform/owners/fund/", {
+            "owner_id": self.owner.pk, "amount": "15.00",
+            "idempotency_key": str(uuid.uuid4()),
+        })
+        self.assertEqual(funding.status_code, 201, funding.data)
+
+        self.authenticate(self.owner)
+        allocation = self.post("/api/wallets/owner/wallet/allocate/", {
+            "major_account_id": str(self.account_a.pk), "amount": "5.00",
+            "idempotency_key": str(uuid.uuid4()),
+        })
+        self.assertEqual(allocation.status_code, 201, allocation.data)
+        transfer = self.post("/api/wallets/owner/accounts/transfer/", {
+            "source_major_account_id": str(self.account_a.pk),
+            "destination_major_account_id": str(self.account_b.pk),
+            "amount": "2.00", "idempotency_key": str(uuid.uuid4()),
+        })
+        self.assertEqual(transfer.status_code, 201, transfer.data)
+
+        # A transaction entirely belonging to another owner must not appear.
+        foreign_tx = LedgerTransaction.objects.create(
+            idempotency_key=str(uuid.uuid4()),
+            transaction_type=LedgerTransaction.TransactionType.ADJUSTMENT,
+            description="Foreign owner adjustment",
+            created_by=self.other_owner,
+        )
+        LedgerEntry.objects.create(transaction=foreign_tx, wallet=self.foreign_wallet,
+                                    direction=LedgerEntry.Direction.CREDIT, amount=Decimal("1.00"))
+
+        response = self.client.get("/api/wallets/owner/transactions/")
+        self.assertEqual(response.status_code, 200, response.data)
+        transactions = response.data["transactions"]
+        types = {item["transaction_type"] for item in transactions}
+        self.assertTrue({
+            LedgerTransaction.TransactionType.OWNER_FUNDING,
+            LedgerTransaction.TransactionType.OWNER_ALLOCATION,
+            LedgerTransaction.TransactionType.OWNER_TRANSFER,
+        }.issubset(types))
+        self.assertNotIn(foreign_tx.transaction_type, {
+            item["transaction_type"] for item in transactions
+            if item["description"] == "Foreign owner adjustment"
+        })
+        self.assertNotIn("Foreign Account", str(transactions))
+        transfer_row = next(item for item in transactions
+                            if item["reference"] == transfer.data["reference"])
+        self.assertEqual({entry["wallet_name"] for entry in transfer_row["entries"]},
+                         {"Account A", "Account B"})
