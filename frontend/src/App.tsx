@@ -755,28 +755,17 @@ async function refreshOwnerData() {
   setError(false);
 
   try {
-    const result = await getMajorAccounts(accessToken);
-
-    setAccounts(result.accounts);
-
-    // Preserve the selected account if it still exists.
-    const accountStillExists = result.accounts.some(
-      (account) => account.id === selectedAccountId,
-    );
-
-    const accountToLoad = accountStillExists
-      ? selectedAccountId
-      : result.accounts[0]?.id ?? "";
-
-    setSelectedAccountId(accountToLoad);
-
-    if (accountToLoad) {
-      await loadPlayers(accessToken, accountToLoad);
+    if (principalType === "MAJOR_ACCOUNT") {
+      await loadAccounts(accessToken);
     } else {
-      setPlayers([]);
-      setSelectedPlayerId("");
+      const result = await getMajorAccounts(accessToken);
+      setAccounts(result.accounts);
+      const accountStillExists = result.accounts.some((account) => account.id === selectedAccountId);
+      const accountToLoad = accountStillExists ? selectedAccountId : result.accounts[0]?.id ?? "";
+      setSelectedAccountId(accountToLoad);
+      if (accountToLoad) await loadPlayers(accessToken, accountToLoad);
+      else { setPlayers([]); setSelectedPlayerId(""); }
     }
-
     setMessage("Account details and balances refreshed.");
 
   } catch (err) {
