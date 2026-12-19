@@ -119,7 +119,7 @@ if database_url:
             "HOST": parsed_database_url.hostname,
             "PORT": str(parsed_database_url.port or 5432),
             "OPTIONS": {
-                "sslmode": "require",
+                "sslmode": os.getenv("DB_SSLMODE", "require"),
             },
         }
     }
