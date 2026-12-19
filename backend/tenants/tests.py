@@ -22,6 +22,12 @@ class MajorAccountIdentityTests(APITestCase):
         self.assertNotEqual(owner_wallet.status_code, 200)
 
     def test_owner_can_reset_major_account_password(self):
+        old_login = self.client.post("/api/tenants/major-account/login/", {
+            "username": "independent-login", "password": "AccountPassword123!",
+        }, format="json")
+        self.assertEqual(old_login.status_code, 200)
+        old_access = old_login.data["access"]
+
         owner_login = self.client.post("/api/token/", {"username": "owner-login", "password": "OwnerPassword123!"}, format="json")
         self.client.credentials(HTTP_AUTHORIZATION="Bearer " + owner_login.data["access"])
         response = self.client.put(
@@ -35,10 +41,8 @@ class MajorAccountIdentityTests(APITestCase):
         self.assertEqual(updated.token_version, self.credential.token_version + 1)
 
         # A token issued before the reset must no longer authenticate.
-        old_login = self.client.post("/api/tenants/major-account/login/", {
-            "username": "independent-login", "password": "AccountPassword123!",
-        }, format="json")
-        self.assertEqual(old_login.status_code, 400)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + old_access)
+        self.assertEqual(self.client.get("/api/wallets/major-account/me/").status_code, 401)
         new_login = self.client.post("/api/tenants/major-account/login/", {
             "username": "independent-login", "password": "NewAccountPassword123!",
         }, format="json")
