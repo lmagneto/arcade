@@ -22,6 +22,7 @@ class MajorAccountLoginSerializer(serializers.Serializer):
         refresh["principal_type"] = "MAJOR_ACCOUNT"
         refresh["major_account_id"] = str(credential.major_account_id)
         refresh["must_change_password"] = credential.must_change_password
+        refresh["credential_version"] = credential.token_version
         refresh["major_account_name"] = credential.major_account.name
         return {
             "refresh": str(refresh),
