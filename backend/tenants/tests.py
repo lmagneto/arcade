@@ -30,7 +30,21 @@ class MajorAccountIdentityTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(self.credential.__class__.objects.get(pk=self.credential.pk).check_password("NewAccountPassword123!"))
+        updated = self.credential.__class__.objects.get(pk=self.credential.pk)
+        self.assertTrue(updated.check_password("NewAccountPassword123!"))
+        self.assertEqual(updated.token_version, self.credential.token_version + 1)
+
+        # A token issued before the reset must no longer authenticate.
+        old_login = self.client.post("/api/tenants/major-account/login/", {
+            "username": "independent-login", "password": "AccountPassword123!",
+        }, format="json")
+        self.assertEqual(old_login.status_code, 400)
+        new_login = self.client.post("/api/tenants/major-account/login/", {
+            "username": "independent-login", "password": "NewAccountPassword123!",
+        }, format="json")
+        self.assertEqual(new_login.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + new_login.data["access"])
+        self.assertEqual(self.client.get("/api/wallets/major-account/me/").status_code, 200)
 
     def test_owner_can_create_an_additional_major_account(self):
         owner_login = self.client.post("/api/token/", {"username": "owner-login", "password": "OwnerPassword123!"}, format="json")
