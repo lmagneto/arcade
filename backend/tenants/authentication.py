@@ -17,6 +17,8 @@ class MajorAccountJWTAuthentication(JWTAuthentication):
             ).get(major_account_id=token.get("major_account_id"), is_active=True)
         except MajorAccountCredential.DoesNotExist:
             raise AuthenticationFailed("Major Account credentials are inactive.")
+        if token.get("credential_version") != credential.token_version:
+            raise AuthenticationFailed("Major Account credentials have changed. Please log in again.")
         if credential.major_account.status != "ACTIVE" or not credential.major_account.owner.is_active:
             raise AuthenticationFailed("This Major Account is not active.")
         return credential.major_account.owner, credential
