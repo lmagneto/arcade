@@ -38,6 +38,7 @@ import {
   transferMajorAccountSelfPlayer,
   getOwnerAccounts,
   getOwnerWallet,
+  getOwnerTransactions,
   createOwnerMajorAccount,
   saveOwnerMajorAccountCredentials,
   resetOwnerMajorAccountPassword,
@@ -146,6 +147,7 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [pairingCode, setPairingCode] = useState("");
   const [ownerAccounts, setOwnerAccounts] = useState<OwnerManagedAccount[]>([]);
   const [ownerWallet, setOwnerWallet] = useState<{available_balance:string;reserved_balance:string} | null>(null);
+  const [ownerTransactions, setOwnerTransactions] = useState<PlatformTransaction[]>([]);
   const [ownerAccountName, setOwnerAccountName] = useState("");
   const [ownerSelectedAccountId, setOwnerSelectedAccountId] = useState("");
   const [credentialUsername, setCredentialUsername] = useState("");
@@ -209,9 +211,12 @@ const [linkingPC, setLinkingPC] = useState(false);
       setSelectedPlayerId(playerResult.players.find((p) => p.status === "ACTIVE")?.id ?? "");
       return;
     }
-    const [accountResult, walletResult] = await Promise.all([getOwnerAccounts(token), getOwnerWallet(token)]);
+    const [accountResult, walletResult, transactionResult] = await Promise.all([
+      getOwnerAccounts(token), getOwnerWallet(token), getOwnerTransactions(token, 50),
+    ]);
     setOwnerAccounts(accountResult.accounts);
     setOwnerWallet(walletResult);
+    setOwnerTransactions(transactionResult.transactions);
     setOwnerSelectedAccountId(accountResult.accounts[0]?.id ?? "");
     setOwnerSourceId(accountResult.accounts[0]?.id ?? "");
     setOwnerDestinationId(accountResult.accounts[1]?.id ?? "");
