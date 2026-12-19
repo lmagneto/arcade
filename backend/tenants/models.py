@@ -97,6 +97,7 @@ class MajorAccountCredential(models.Model):
     password = models.CharField(max_length=128)
     is_active = models.BooleanField(default=True)
     must_change_password = models.BooleanField(default=False)
+    token_version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
