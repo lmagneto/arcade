@@ -291,6 +291,8 @@ class BettingApiTests(TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["player_balance"], "30.00")
+        self.assertEqual(response.data["major_account_balance"], "500.00")
+        self.assertNotIn("platform_reserve_balance", response.data)
 
         start_round(game_round.id)
         crash_round(game_round.id)
