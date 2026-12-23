@@ -55,7 +55,7 @@ def _token(cfg, fresh=False):
     if token:
         return token
     try:
-        _, body = _send("POST", f"{cfg['base']}/access-token", json={
+        _, body = _send("POST", f"{cfg['base']}/access-token", data={
             "public_key": cfg["public_key"], "secret_key": cfg["secret_key"],
         })
     except MpesaError as exc:
