@@ -164,7 +164,7 @@ export default function OwnerDashboard({
 
   return (
     <main className="app-shell major-owner-shell owner-dashboard-shell">
-      <header className="topbar dashboard-topbar">
+      <header className="topbar dashboard-topbar owner-dashboard-topbar">
         <div className="owner-brand-group">
           <button className="owner-menu-toggle" type="button" aria-expanded={menuOpen} aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen((open) => !open)}>
             {menuOpen ? <X size={19} /> : <Menu size={19} />}
