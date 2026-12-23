@@ -2597,3 +2597,154 @@ textarea:focus {
 .modal-overlay .management-panel {
   width: min(420px, 100%);
 }
+
+
+/* OWNER PORTAL NAVIGATION */
+.owner-dashboard-shell {
+  position: relative;
+  overflow-x: clip;
+  padding-top: 22px;
+  color: #334155;
+  background: #eef2f6;
+}
+.owner-dashboard-shell .owner-dashboard-topbar {
+  position: relative;
+  z-index: 20;
+  margin-bottom: 22px;
+}
+.owner-brand-group {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+.owner-menu-toggle {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #bae6fd;
+  border-radius: 9px;
+  color: #0369a1;
+  background: #f0f9ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.owner-menu-toggle:hover {
+  border-color: #7dd3fc;
+  background: #e0f2fe;
+}
+.owner-dropdown-sidebar {
+  position: absolute;
+  top: 91px;
+  left: 36px;
+  z-index: 30;
+  display: flex;
+  width: min(290px, calc(100vw - 36px));
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #d5dee8;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 18px 45px rgba(15, 35, 60, .18);
+}
+.owner-nav-link {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #475569;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.owner-nav-link:hover,
+.owner-nav-link.active {
+  border-color: #bae6fd;
+  color: #0369a1;
+  background: #e0f2fe;
+}
+.owner-nav-link span {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 500;
+}
+.owner-section-grid {
+  align-items: start;
+}
+.owner-dashboard-shell .summary-grid {
+  margin-bottom: 22px;
+}
+.owner-dashboard-shell .summary-card {
+  min-width: 0;
+}
+.owner-dashboard-shell .management-panel {
+  min-width: 0;
+}
+.owner-dashboard-shell .transaction-table-wrap {
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .owner-dashboard-shell {
+    padding: 12px;
+  }
+  .owner-dashboard-shell .owner-dashboard-topbar {
+    align-items: center;
+    gap: 9px;
+    padding: 10px;
+  }
+  .owner-brand-group {
+    gap: 8px;
+  }
+  .owner-menu-toggle {
+    gap: 5px;
+    padding: 8px;
+  }
+  .owner-menu-toggle span {
+    display: none;
+  }
+  .owner-dashboard-shell .brand {
+    gap: 7px;
+  }
+  .owner-dashboard-shell .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .owner-dashboard-shell .brand strong {
+    max-width: 112px;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .owner-dashboard-shell .brand span {
+    font-size: 8px;
+  }
+  .owner-dashboard-shell .header-actions {
+    gap: 5px;
+  }
+  .owner-dashboard-shell .header-actions .primary-button {
+    padding: 8px;
+    font-size: 10px;
+  }
+  .owner-dashboard-shell .header-actions .logout-button {
+    padding: 8px;
+    font-size: 0;
+  }
+  .owner-dashboard-shell .header-actions .logout-button svg {
+    margin: 0;
+  }
+  .owner-dropdown-sidebar {
+    top: 70px;
+    left: 12px;
+    width: min(300px, calc(100vw - 24px));
+  }
+}
