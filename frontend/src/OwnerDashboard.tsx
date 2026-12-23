@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeftRight, Building2, ChevronDown, History, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from "lucide-react";
+import { Building2, ChevronDown, History, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from "lucide-react";
 import {
   createOwnerMajorAccount,
   fundMajorAccount,
