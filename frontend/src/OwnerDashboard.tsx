@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, LogOut, RefreshCw } from "lucide-react";
+import { ArrowLeftRight, Building2, ChevronDown, History, KeyRound, LayoutDashboard, LogOut, Menu, RefreshCw, Wallet, X } from "lucide-react";
 import {
   createOwnerMajorAccount,
   fundMajorAccount,
@@ -28,6 +28,8 @@ export default function OwnerDashboard({
   const [data, setData] = useState<OwnerMajorAccountsResponse | null>(null);
   const [transactions, setTransactions] = useState<PlatformTransaction[]>([]);
   const [subscribing, setSubscribing] = useState(false);
+  const [activeSection, setActiveSection] = useState<"dashboard" | "accounts" | "funds" | "history">("dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -161,13 +163,19 @@ export default function OwnerDashboard({
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell major-owner-shell owner-dashboard-shell">
       <header className="topbar dashboard-topbar">
-        <div className="brand">
+        <div className="owner-brand-group">
+          <button className="owner-menu-toggle" type="button" aria-expanded={menuOpen} aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen((open) => !open)}>
+            {menuOpen ? <X size={19} /> : <Menu size={19} />}
+            <span>Menu</span><ChevronDown size={15} />
+          </button>
+          <div className="brand">
           <div className="brand-mark">A</div>
           <div>
             <strong>{data?.owner_account.name ?? "ARCADE"}</strong>
             <span>Owner account</span>
+          </div>
           </div>
         </div>
         <div className="header-actions">
@@ -185,7 +193,16 @@ export default function OwnerDashboard({
         </div>
       </header>
 
-      <section className="summary-grid">
+      {menuOpen && (
+        <nav className="owner-dropdown-sidebar" aria-label="Owner navigation">
+          <button type="button" className={activeSection === "dashboard" ? "owner-nav-link active" : "owner-nav-link"} onClick={() => { setActiveSection("dashboard"); setMenuOpen(false); }}><LayoutDashboard size={18} />Dashboard</button>
+          <button type="button" className={activeSection === "accounts" ? "owner-nav-link active" : "owner-nav-link"} onClick={() => { setActiveSection("accounts"); setMenuOpen(false); }}><Building2 size={18} />Accounts</button>
+          <button type="button" className={activeSection === "funds" ? "owner-nav-link active" : "owner-nav-link"} onClick={() => { setActiveSection("funds"); setMenuOpen(false); }}><Wallet size={18} />Funds <span>Funding & transfers</span></button>
+          <button type="button" className={activeSection === "history" ? "owner-nav-link active" : "owner-nav-link"} onClick={() => { setActiveSection("history"); setMenuOpen(false); }}><History size={18} />History</button>
+        </nav>
+      )}
+
+      {activeSection === "dashboard" && <section className="summary-grid">
         <article className="summary-card">
           <span>Available to fund</span>
           <strong>{data?.owner_account.wallet_balance ?? "…"}</strong>
@@ -194,7 +211,7 @@ export default function OwnerDashboard({
           <span>Major accounts</span>
           <strong>{accounts.length}</strong>
         </article>
-      </section>
+      </section>}
 
       {message && (
         <p role="status" className={`connection-message ${failed ? "error-message" : ""}`}>
@@ -214,7 +231,7 @@ export default function OwnerDashboard({
         </section>
       )}
 
-      <section className="management-layout">
+      {activeSection === "accounts" && <section className="management-layout owner-section-grid">
         <div className="management-panel">
           <div className="panel-heading"><h2>Major accounts</h2></div>
           {accounts.length === 0 && <p>No major accounts yet. Create the first one.</p>}
@@ -276,9 +293,9 @@ export default function OwnerDashboard({
             </button>
           </form>
         </aside>
-      </section>
+      </section>}
 
-      <section className="management-layout">
+      {activeSection === "funds" && <section className="management-layout">
         <div className="management-panel">
           <div className="panel-heading"><h2>Fund a major account</h2></div>
           <form className="management-form" onSubmit={fund}>
@@ -323,10 +340,10 @@ export default function OwnerDashboard({
             </button>
           </form>
         </div>
-      </section>
+      </section>}
 
-      <section className="management-panel">
-        <div className="panel-heading"><h2>Recent transactions</h2></div>
+      {(activeSection === "history" || activeSection === "dashboard") && <section className="management-panel">
+        <div className="panel-heading"><h2>{activeSection === "history" ? "Transaction history" : "Recent activity"}</h2></div>
         {transactions.length === 0 ? <p>No transactions yet.</p> : (
           <div className="transaction-table-wrap">
             <table className="transaction-table">
@@ -352,7 +369,7 @@ export default function OwnerDashboard({
             </table>
           </div>
         )}
-      </section>
+      </section>}
       {subscribing && (
         <SubscriptionModal
           accessToken={accessToken}
