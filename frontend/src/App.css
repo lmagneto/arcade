@@ -2748,3 +2748,83 @@ textarea:focus {
     width: min(300px, calc(100vw - 24px));
   }
 }
+
+
+/* OWNER DASHBOARD: enforce readable contrast on its light theme */
+.owner-dashboard-shell {
+  color: #334155 !important;
+  background: #eef2f6 !important;
+}
+.owner-dashboard-shell h1,
+.owner-dashboard-shell h2,
+.owner-dashboard-shell h3,
+.owner-dashboard-shell strong,
+.owner-dashboard-shell label,
+.owner-dashboard-shell .credential-field {
+  color: #263548 !important;
+}
+.owner-dashboard-shell p,
+.owner-dashboard-shell small,
+.owner-dashboard-shell .brand span,
+.owner-dashboard-shell .owner-nav-link span {
+  color: #64748b !important;
+}
+.owner-dashboard-shell .summary-card,
+.owner-dashboard-shell .management-panel,
+.owner-dashboard-shell .account-row,
+.owner-dashboard-shell .transaction-table-wrap {
+  color: #334155 !important;
+  background-color: #ffffff;
+}
+.owner-dashboard-shell .summary-card span,
+.owner-dashboard-shell .account-details,
+.owner-dashboard-shell .account-details small,
+.owner-dashboard-shell .transaction-table,
+.owner-dashboard-shell .transaction-table td,
+.owner-dashboard-shell .transaction-table th {
+  color: #334155 !important;
+}
+.owner-dashboard-shell .transaction-table th {
+  color: #475569 !important;
+}
+.owner-dashboard-shell .account-balance {
+  color: #0284c7 !important;
+}
+.owner-dashboard-shell input,
+.owner-dashboard-shell select,
+.owner-dashboard-shell textarea {
+  color: #1e293b !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1;
+}
+.owner-dashboard-shell input::placeholder,
+.owner-dashboard-shell textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1;
+}
+.owner-dashboard-shell select option {
+  color: #1e293b;
+  background: #ffffff;
+}
+.owner-dashboard-shell .owner-menu-toggle,
+.owner-dashboard-shell .owner-nav-link {
+  color: #0369a1;
+}
+.owner-dashboard-shell .owner-nav-link.active,
+.owner-dashboard-shell .owner-nav-link:hover {
+  color: #0369a1 !important;
+}
+.owner-dashboard-shell .primary-button,
+.owner-dashboard-shell .primary-button * {
+  color: #ffffff !important;
+}
+.owner-dashboard-shell .icon-button,
+.owner-dashboard-shell .logout-button {
+  color: #475569 !important;
+}
+.owner-dashboard-shell .connection-message {
+  color: #047857 !important;
+}
+.owner-dashboard-shell .error-message {
+  color: #b91c1c !important;
+}
