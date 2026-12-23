@@ -793,3 +793,1807 @@ textarea:focus {
     padding: 22px 18px;
   }
 }
+
+
+/* ===== MAJOR ACCOUNT OWNER: SKY BLUE + GREY THEME ===== */
+.major-owner-shell {
+  max-width: none;
+  min-height: 100vh;
+  color: #334155;
+  background: #eef2f6;
+}
+
+.major-owner-shell h1,
+.major-owner-shell h2,
+.major-owner-shell h3 {
+  color: #263548;
+}
+
+.major-owner-shell p {
+  color: #64748b;
+}
+
+.major-owner-shell .topbar,
+.major-owner-shell .management-panel,
+.major-owner-shell .summary-card {
+  border-color: #d5dee8;
+  background: #ffffff;
+  box-shadow: 0 5px 18px rgba(51, 65, 85, .07);
+}
+
+.major-owner-shell .brand strong {
+  color: #263548;
+}
+
+.major-owner-shell .brand span,
+.major-owner-shell .credential-field,
+.major-owner-shell .connect-form label {
+  color: #64748b;
+}
+
+.major-owner-shell .brand-mark {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+}
+
+.major-owner-shell .eyebrow,
+.major-owner-shell .panel-heading > svg {
+  color: #0284c7;
+}
+
+.major-owner-shell .primary-button {
+  color: #ffffff;
+  background: #0ea5e9;
+}
+
+.major-owner-shell .primary-button:hover {
+  background: #0284c7;
+}
+
+.major-owner-shell .logout-button,
+.major-owner-shell .icon-button {
+  color: #475569;
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.major-owner-shell .logout-button:hover,
+.major-owner-shell .icon-button:hover {
+  background: #e2e8f0;
+}
+
+.major-owner-shell .transfer-panel {
+  background: #f8fafc;
+}
+
+.major-owner-shell .slot-count {
+  color: #0369a1;
+  border-color: #bae6fd;
+  background: #e0f2fe;
+}
+
+.major-owner-shell .account-row,
+.major-owner-shell .player-row {
+  color: #334155;
+  border-color: #dbe3ec;
+  background: #f8fafc;
+}
+
+.major-owner-shell button.account-row:hover,
+.major-owner-shell .account-row.selected,
+.major-owner-shell button.player-row:hover,
+.major-owner-shell .player-row.selected {
+  border-color: #38bdf8;
+  background: #e0f2fe;
+}
+
+.major-owner-shell .account-icon,
+.major-owner-shell .player-avatar {
+  color: #0369a1;
+  background: #e0f2fe;
+}
+
+.major-owner-shell .account-details strong,
+.major-owner-shell .player-details strong,
+.major-owner-shell .selected-player-card strong {
+  color: #263548;
+}
+
+.major-owner-shell .account-details small,
+.major-owner-shell .player-details small,
+.major-owner-shell .selected-player-card small,
+.major-owner-shell .selected-player-card span {
+  color: #64748b;
+}
+
+.major-owner-shell .account-balance,
+.major-owner-shell .player-balance {
+  color: #0284c7;
+}
+
+.major-owner-shell input,
+.major-owner-shell select,
+.major-owner-shell textarea {
+  color: #334155;
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.major-owner-shell input:focus,
+.major-owner-shell select:focus,
+.major-owner-shell textarea:focus {
+  outline: none;
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, .15);
+}
+
+.major-owner-shell input::placeholder {
+  color: #94a3b8;
+}
+
+.major-owner-shell .transfer-note {
+  color: #0369a1;
+  border-color: #bae6fd;
+  background: #f0f9ff;
+}
+
+.major-owner-shell .connection-message {
+  color: #047857;
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+}
+
+.major-owner-shell .error-message {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.major-owner-shell .app-footer {
+  color: #64748b;
+  border-color: #d5dee8;
+}
+
+@media (max-width: 650px) {
+  .major-owner-shell {
+    padding: 14px;
+  }
+}
+
+
+/* MAJOR OWNER DEVICE TOGGLE */
+.major-owner-shell .owner-device-tools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.major-owner-shell .owner-account-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 240px;
+  max-width: 520px;
+  min-height: 58px;
+  padding: 9px 15px;
+  border: 1px solid #d5dee8;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(51, 65, 85, .06);
+}
+
+.major-owner-shell .owner-account-details {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.major-owner-shell .owner-account-details strong {
+  overflow: hidden;
+  color: #263548;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.major-owner-shell .owner-account-details small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.major-owner-shell .owner-account-balance {
+  color: #0284c7;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.major-owner-shell .owner-account-empty {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.major-owner-shell .owner-device-tools .pc-link-panel {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+}
+
+.major-owner-shell .owner-device-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #0ea5e9;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(14, 165, 233, .2);
+}
+
+.major-owner-shell .owner-device-toggle:hover {
+  background: #0284c7;
+}
+
+
+/* OWNER PLAYER WALLET TABLE V2 */
+.major-owner-shell .management-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.major-owner-shell .player-wallet-panel {
+  min-width: 0;
+}
+
+.major-owner-shell .player-wallet-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.major-owner-shell .player-wallet-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.major-owner-shell .player-wallet-table th,
+.major-owner-shell .player-wallet-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.major-owner-shell .player-wallet-table th {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.major-owner-shell .wallet-player-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+}
+
+.major-owner-shell .wallet-player-identity > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.major-owner-shell .wallet-player-identity strong {
+  color: #1e293b;
+  font-size: 13px;
+}
+
+.major-owner-shell .wallet-player-identity small {
+  color: #059669;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.major-owner-shell .wallet-balance-cell {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.major-owner-shell .wallet-amount-input {
+  box-sizing: border-box;
+  width: 125px;
+  min-width: 95px;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.major-owner-shell .wallet-amount-input:focus {
+  border-color: #0284c7;
+  outline: 2px solid #bae6fd;
+}
+
+.major-owner-shell .wallet-action-button {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.major-owner-shell .wallet-debit-button {
+  background: #dc2626;
+}
+
+.major-owner-shell .wallet-credit-button {
+  background: #059669;
+}
+
+.major-owner-shell .wallet-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.major-owner-shell .wallet-empty-state {
+  padding: 28px 12px;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* PHONE LAYOUT - PLAYER WALLETS */
+@media (max-width: 600px) {
+  .major-owner-shell .player-wallet-panel {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  .major-owner-shell .player-wallet-table-wrap {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .major-owner-shell .player-wallet-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .major-owner-shell .player-wallet-table thead {
+    display: none;
+  }
+
+  .major-owner-shell .player-wallet-table tbody {
+    display: grid;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 8px;
+    box-sizing: border-box;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .major-owner-shell .player-wallet-table td {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    box-sizing: border-box;
+  }
+
+  /* Deduct button */
+  .major-owner-shell .player-wallet-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Deduct amount */
+  .major-owner-shell .player-wallet-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(2)::before {
+    content: "DEDUCT";
+    color: #dc2626;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  /* Player identity */
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 8px 0;
+  }
+
+  /* Wallet balance */
+  .major-owner-shell .player-wallet-table td:nth-child(4) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding: 8px 0;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4)::before {
+    content: "WALLET BALANCE";
+    margin-right: 10px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  /* Add amount */
+  .major-owner-shell .player-wallet-table td:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(5)::before {
+    content: "ADD";
+    color: #059669;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  /* Add button */
+  .major-owner-shell .player-wallet-table td:nth-child(6) {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .major-owner-shell .wallet-amount-input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 6px;
+    font-size: 13px;
+  }
+
+  .major-owner-shell .wallet-action-button {
+    width: 34px;
+    height: 36px;
+    font-size: 21px;
+  }
+
+  .major-owner-shell .wallet-player-identity {
+    min-width: 0;
+  }
+
+  .major-owner-shell .wallet-player-identity strong {
+    overflow-wrap: anywhere;
+  }
+
+  .major-owner-shell .wallet-balance-cell {
+    font-size: 14px;
+  }
+
+  .major-owner-shell .wallet-empty-state {
+    grid-column: 1 / -1;
+  }
+}
+
+/* REMOVE PLAYER WALLET TABLE OUTER BOUNDARY */
+.major-owner-shell .player-wallet-panel {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.major-owner-shell .player-wallet-table {
+  border: none !important;
+  outline: none !important;
+}
+
+.major-owner-shell .player-wallet-table-wrap {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* PLAIN PLAYER WALLETS - NO PANELS OR ROW BOXES */
+.major-owner-shell .player-wallet-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.major-owner-shell .player-wallet-panel .panel-heading {
+  border: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 14px;
+}
+
+.major-owner-shell .player-wallet-table,
+.major-owner-shell .player-wallet-table-wrap {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.major-owner-shell .player-wallet-table {
+  min-width: 0;
+}
+
+.major-owner-shell .player-wallet-table thead {
+  display: none;
+}
+
+.major-owner-shell .player-wallet-table tbody tr {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.major-owner-shell .player-wallet-table th,
+.major-owner-shell .player-wallet-table td {
+  border: 0 !important;
+}
+
+.major-owner-shell .wallet-amount-input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.major-owner-shell .wallet-amount-input:focus {
+  outline: none !important;
+  border-bottom-color: #0284c7 !important;
+}
+
+.major-owner-shell .wallet-action-button {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 25px;
+}
+
+.major-owner-shell .wallet-debit-button {
+  color: #dc2626 !important;
+}
+
+.major-owner-shell .wallet-credit-button {
+  color: #059669 !important;
+}
+
+.major-owner-shell .wallet-player-identity .player-avatar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 600px) {
+  .major-owner-shell .player-wallet-table tbody {
+    gap: 4px;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(2)::before,
+  .major-owner-shell .player-wallet-table td:nth-child(4)::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 4px 0;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding: 4px 0;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: row;
+  }
+}
+
+/* OWNER PROFILE - BESIDE PLUS BUTTON */
+.major-owner-shell .owner-device-tools {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.major-owner-shell .owner-device-toggle {
+  flex: 0 0 44px;
+}
+
+.major-owner-shell .owner-account-profile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 10px;
+  row-gap: 3px;
+  min-width: 0;
+  max-width: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.major-owner-shell .owner-account-profile .account-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+
+.major-owner-shell .owner-account-details {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.major-owner-shell .owner-account-details strong {
+  color: #263548;
+  font-size: 14px;
+}
+
+.major-owner-shell .owner-account-details small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.major-owner-shell .owner-account-balance {
+  grid-column: 2;
+  grid-row: 2;
+  color: #0284c7;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .major-owner-shell .owner-device-tools {
+    gap: 10px;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    flex: 1 1 auto;
+  }
+}
+
+/* FINAL ACCOUNT PROFILE LAYOUT */
+.major-owner-shell .owner-device-tools {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  flex-wrap: wrap !important;
+}
+
+.major-owner-shell .owner-account-profile {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  max-width: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.major-owner-shell .owner-account-info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0;
+}
+
+.major-owner-shell .owner-account-heading {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.major-owner-shell .owner-account-heading strong {
+  color: #263548;
+  font-size: 14px;
+}
+
+.major-owner-shell .owner-account-heading small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.major-owner-shell .owner-account-info .owner-account-balance {
+  color: #0284c7;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* PHONE: ACCOUNT PROFILE LEFT, BALANCE RIGHT */
+@media (max-width: 600px) {
+  .major-owner-shell .owner-account-profile {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    grid-column: 1;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+}
+
+/* PHONE: PLAYER BALANCE DIRECTLY BELOW ADD BUTTON */
+@media (max-width: 600px) {
+  .major-owner-shell .player-wallet-table tbody tr {
+    grid-template-columns: 36px minmax(0, 1fr) 64px !important;
+    grid-template-rows: auto auto !important;
+    align-items: center;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-content: flex-end;
+    text-align: right;
+    border: 0 !important;
+    padding: 4px 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4)::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+}
+
+/* OWNER FOOTER: KEEP AT THE BOTTOM */
+.major-owner-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.major-owner-shell > .app-footer {
+  width: 100%;
+  margin-top: auto !important;
+  padding-top: 18px;
+  padding-bottom: 18px;
+  display: flex;
+  flex-direction: row !important;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* OWNER HEADER: SIMPLE, UNBOXED ARCADE TITLE */
+.major-owner-shell > .dashboard-topbar {
+  min-height: 0 !important;
+  padding: 4px 0 14px !important;
+  margin: 0 0 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.major-owner-shell > .dashboard-topbar .brand {
+  gap: 0 !important;
+}
+
+.major-owner-shell > .dashboard-topbar .brand-mark,
+.major-owner-shell > .dashboard-topbar .brand span {
+  display: none !important;
+}
+
+.major-owner-shell > .dashboard-topbar .brand strong {
+  color: #263548 !important;
+  font-size: 22px !important;
+  letter-spacing: 1px;
+}
+
+.major-owner-shell > .dashboard-topbar .header-actions {
+  gap: 18px !important;
+}
+
+.major-owner-shell > .dashboard-topbar .icon-button,
+.major-owner-shell > .dashboard-topbar .logout-button {
+  min-height: 0 !important;
+  width: auto !important;
+  padding: 4px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #475569 !important;
+}
+
+.major-owner-shell > .dashboard-topbar .icon-button:hover,
+.major-owner-shell > .dashboard-topbar .logout-button:hover {
+  color: #0284c7 !important;
+  background: transparent !important;
+}
+
+/* OWNER DASHBOARD: COMPACT SINGLE-SCREEN LAYOUT */
+.major-owner-shell {
+  box-sizing: border-box;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 12px;
+  padding-bottom: 0;
+  gap: 0;
+}
+
+.major-owner-shell > .dashboard-topbar {
+  flex: 0 0 auto;
+  margin-bottom: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+.major-owner-shell > .owner-device-tools {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  margin-bottom: 8px !important;
+  gap: 8px !important;
+}
+
+.major-owner-shell > .management-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  margin: 0 !important;
+}
+
+.major-owner-shell .player-wallet-panel {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 10px 14px !important;
+  overflow: hidden;
+}
+
+.major-owner-shell .players-heading {
+  margin-bottom: 6px !important;
+}
+
+.major-owner-shell .player-wallet-table-wrap {
+  max-height: calc(100% - 34px);
+  overflow-y: auto;
+}
+
+.major-owner-shell > .app-footer {
+  flex: 0 0 auto;
+  margin-top: 6px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+/* =========================================
+   ARCADE OWNER - RESPONSIVE PHONE LAYOUT
+   ========================================= */
+
+@media (max-width: 768px) {
+  .major-owner-shell {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100svh !important;
+    overflow: visible !important;
+    padding: 12px clamp(10px, 3vw, 18px) !important;
+    gap: 0 !important;
+  }
+
+  /* Header */
+  .major-owner-shell > .dashboard-topbar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    gap: 8px !important;
+    margin: 0 0 14px !important;
+    padding: 4px 0 10px !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar .brand {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar .brand strong {
+    font-size: clamp(18px, 5vw, 22px) !important;
+    white-space: nowrap;
+  }
+
+  .major-owner-shell > .dashboard-topbar .header-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: clamp(12px, 4vw, 20px) !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar .icon-button,
+  .major-owner-shell > .dashboard-topbar .logout-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+    padding: 6px 2px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    touch-action: manipulation;
+  }
+
+  /* Account and device controls */
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 10px !important;
+    margin: 0 0 14px !important;
+  }
+
+  .major-owner-shell .owner-device-toggle {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    min-width: 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .major-owner-shell .owner-account-heading strong {
+    font-size: clamp(12px, 3.5vw, 14px) !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    font-size: clamp(12px, 3.5vw, 14px) !important;
+    white-space: nowrap !important;
+  }
+
+  .major-owner-shell .owner-device-tools .pc-link-panel {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Wallet panel: allow the page to grow vertically */
+  .major-owner-shell > .management-layout {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-panel {
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    padding: 12px clamp(8px, 2.5vw, 16px) !important;
+    overflow: visible !important;
+  }
+
+  .major-owner-shell .players-heading {
+    margin-bottom: 10px !important;
+  }
+
+  .major-owner-shell .player-wallet-table-wrap {
+    width: 100% !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+
+  /* Responsive player wallet rows */
+  .major-owner-shell .player-wallet-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+
+  .major-owner-shell .player-wallet-table thead {
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table tbody {
+    display: grid !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    display: grid !important;
+    grid-template-columns: 36px minmax(0, 1fr) 64px !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 8px 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-table td {
+    display: flex !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 3px 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: stretch !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-content: flex-end !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(4)::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end !important;
+  }
+
+  .major-owner-shell .wallet-amount-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: 16px !important;
+  }
+
+  .major-owner-shell .wallet-action-button {
+    min-width: 36px !important;
+    min-height: 36px !important;
+    touch-action: manipulation;
+  }
+
+  .major-owner-shell .wallet-player-identity {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .major-owner-shell .wallet-player-identity strong {
+    overflow-wrap: anywhere;
+  }
+
+  .major-owner-shell .wallet-balance-cell {
+    font-size: clamp(11px, 3vw, 14px) !important;
+  }
+
+  .major-owner-shell .wallet-empty-state {
+    grid-column: 1 / -1 !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* Footer */
+  .major-owner-shell > .app-footer {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 18px !important;
+    padding: 12px 0 !important;
+    font-size: 10px !important;
+  }
+}
+
+/* Extra narrow phones */
+@media (max-width: 360px) {
+  .major-owner-shell {
+    padding-right: 9px !important;
+    padding-left: 9px !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar .header-actions {
+    gap: 10px !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar .logout-button {
+    font-size: 11px !important;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    grid-template-columns: 32px minmax(0, 1fr) 54px !important;
+    gap: 4px !important;
+  }
+
+  .major-owner-shell .wallet-action-button {
+    min-width: 32px !important;
+    min-height: 34px !important;
+  }
+
+  .major-owner-shell .player-wallet-panel {
+    padding-right: 7px !important;
+    padding-left: 7px !important;
+  }
+}
+
+/* Short landscape phone screens */
+@media (max-width: 900px) and (max-height: 500px) {
+  .major-owner-shell {
+    min-height: 100svh !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar {
+    margin-bottom: 8px !important;
+  }
+
+  .major-owner-shell > .owner-device-tools {
+    margin-bottom: 8px !important;
+  }
+}
+
+/* REMOVE ADD LABEL ABOVE THE GREEN PLUS BUTTON */
+.major-owner-shell .player-wallet-table td:nth-child(5)::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* FOOTER POSITION AND ALIGNMENT */
+.major-owner-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+  min-height: 100svh !important;
+}
+
+.major-owner-shell > .app-footer {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  padding: 18px 0 !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  .major-owner-shell {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .major-owner-shell > .management-layout {
+    flex: 0 0 auto !important;
+  }
+
+  .major-owner-shell > .app-footer {
+    flex: 0 0 auto !important;
+    margin-top: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    font-size: 10px !important;
+  }
+}
+
+/* TIGHTEN PLAYER STATUS, BALANCE AND HEADING SPACING */
+@media (max-width: 768px) {
+  .major-owner-shell .players-heading {
+    margin-bottom: 2px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    column-gap: 2px !important;
+    row-gap: 0 !important;
+  }
+
+  .major-owner-shell .wallet-player-identity {
+    gap: 3px !important;
+    line-height: 1.1 !important;
+  }
+
+  .major-owner-shell .wallet-player-identity small {
+    margin-top: 0 !important;
+    line-height: 1 !important;
+  }
+
+  .major-owner-shell .wallet-balance-cell {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+  }
+}
+
+/* MOBILE: KEEP ACTIVE STATUS AND WALLET BALANCE TOGETHER */
+.mobile-wallet-balance {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .major-owner-shell .mobile-wallet-balance {
+    display: inline !important;
+    font-size: inherit !important;
+    font-weight: 700 !important;
+    color: inherit !important;
+    margin-left: 5px !important;
+    white-space: nowrap !important;
+  }
+
+  .major-owner-shell .player-wallet-table td.wallet-balance-cell {
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    padding: 0 !important;
+  }
+
+  .major-owner-shell .wallet-player-identity {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .major-owner-shell .wallet-player-identity > span:last-child {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+
+  /* Remove space before PLAYER WALLETS */
+  .major-owner-shell > .owner-device-tools {
+    margin-bottom: 0 !important;
+  }
+
+  .major-owner-shell > .management-layout {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-panel {
+    padding-top: 0 !important;
+  }
+
+  .major-owner-shell .players-heading {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+/* MOBILE: WALLET BALANCE BELOW THE PLUS BUTTON */
+@media (max-width: 768px) {
+  .major-owner-shell .mobile-wallet-balance {
+    display: none !important;
+  }
+
+  .major-owner-shell .player-wallet-table td.wallet-balance-cell {
+    display: flex !important;
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(3) {
+    grid-column: 1 / 3 !important;
+    grid-row: 2 !important;
+    padding: 0 !important;
+  }
+
+  .major-owner-shell .player-wallet-table td:nth-child(5) {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-content: flex-end !important;
+  }
+
+  .major-owner-shell .player-wallet-table tbody tr {
+    grid-template-rows: auto auto !important;
+    row-gap: 0 !important;
+  }
+}
+
+/* PHONE: OWNER PROFILE LEFT, WALLET BALANCE RIGHT */
+@media (max-width: 768px) {
+  .major-owner-shell .owner-account-profile {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto !important;
+    align-items: center !important;
+    justify-content: initial !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+}
+
+/* PHONE: REMOVE SPACE BETWEEN OWNER STATUS AND BALANCE */
+@media (max-width: 768px) {
+  .major-owner-shell .owner-account-info {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    flex: 0 1 auto !important;
+    gap: 5px !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    gap: 4px !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    display: inline-block !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    justify-content: flex-start !important;
+  }
+}
+
+/* PHONE: OWNER PROFILE LEFT, BALANCE DIRECTLY BELOW */
+@media (max-width: 768px) {
+  .major-owner-shell .owner-account-profile {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    width: auto !important;
+    flex: 0 1 auto !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    align-self: flex-start !important;
+  }
+}
+
+/* PHONE: OWNER PROFILE LEFT, BALANCE AT FAR RIGHT */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    column-gap: 10px !important;
+    align-items: center !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    grid-column: 2 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: contents !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    min-width: 0 !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    align-self: center !important;
+    text-align: right !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* RESTORE OWNER PROFILE PHONE LAYOUT */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    display: flex !important;
+    grid-column: 2 !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+
+  .major-owner-shell .owner-account-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    width: auto !important;
+    flex: 0 1 auto !important;
+  }
+
+  .major-owner-shell .owner-account-heading {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+  }
+
+  .major-owner-shell .owner-account-info .owner-account-balance {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    align-self: flex-start !important;
+  }
+}
+
+/* OWNER PROFILE DIRECTLY BELOW HEADER */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-profile-header-row {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 10px 0 14px !important;
+    padding: 0 !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+}
+
+/* PLUS LEFT, OWNER PROFILE AT FAR RIGHT */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+    align-items: center !important;
+    width: 100% !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    justify-self: end !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+  }
+}
+
+/* PHONE: PLUS IMMEDIATELY BELOW HEADER */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    align-items: start !important;
+  }
+
+  .major-owner-shell .owner-device-toggle {
+    justify-self: start !important;
+    align-self: start !important;
+    margin: 0 !important;
+  }
+
+  .major-owner-shell > .dashboard-topbar {
+    margin-bottom: 0 !important;
+  }
+}
+
+/* PHONE: PLUS LEFT, OWNER PROFILE RIGHT ON SAME ROW */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    column-gap: 0 !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .major-owner-shell .owner-device-toggle {
+    grid-column: 1 !important;
+    justify-self: start !important;
+    margin: 0 !important;
+  }
+
+  .major-owner-shell .owner-account-profile {
+    grid-column: 2 !important;
+    justify-self: end !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
+/* PHONE: PLUS LEFT AND OWNER PROFILE RIGHT ON THE SAME ROW */
+@media (max-width: 768px) {
+  .major-owner-shell > .owner-device-tools {
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 0 !important;
+    row-gap: 10px !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+  }
+
+  .major-owner-shell .owner-device-tools > .owner-device-toggle {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+  }
+
+  .major-owner-shell .owner-device-tools > .owner-account-profile {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    display: flex !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .major-owner-shell .owner-device-tools > .pc-link-panel {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+}
+
+/* SPACE BETWEEN DEVICE PLUS ICON AND PLAYER WALLETS */
+.major-owner-shell > .owner-device-tools {
+  margin-bottom: 24px !important;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.modal-overlay .management-panel {
+  width: min(420px, 100%);
+}

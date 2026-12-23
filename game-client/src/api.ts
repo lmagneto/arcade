@@ -289,6 +289,42 @@ export async function fetchCurrentBets(
   return readResponse<{ bets: PlayerBetInfo[] }>(response);
 }
 
+export interface VirtualBetInfo {
+  id: string;
+  name: string;
+  display_id: string;
+  avatar_color: string;
+  profile: string;
+  stake: string;
+  status: string;
+  multiplier: string | null;
+  payout: string | null;
+  virtual: true;
+}
+
+export interface VirtualBetsResponse {
+  round_id: string | null;
+  round_number?: number;
+  status?: string;
+  virtual_label: string;
+  bets: VirtualBetInfo[];
+}
+
+export async function fetchVirtualBets(
+  deviceCredential: string,
+): Promise<VirtualBetsResponse> {
+  const response = await fetch(apiUrl("/game/virtual-bets/"), {
+    method: "GET",
+    headers: {
+      Authorization: `Device ${deviceCredential}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+
+  return readResponse<VirtualBetsResponse>(response);
+}
+
 interface BetActionResponse {
   bet: PlayerBetInfo;
   player_balance: string;

@@ -25,6 +25,32 @@ services:
         value: https://arcade-game-engine.onrender.com
       - key: GAME_CLIENT_RELEASE_TAG
         value: game-client-v1.0.4
+      - key: PAYMENT_PROVIDER
+        sync: false
+      - key: MULLAHC_ENV
+        sync: false
+      - key: MULLAHC_PUBLIC_KEY
+        sync: false
+      - key: MULLAHC_SECRET_KEY
+        sync: false
+      - key: MULLAHC_CALLBACK_BASE_URL
+        sync: false
+      - key: MPESA_ENV
+        sync: false
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_SHORTCODE
+        sync: false
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: MPESA_CALLBACK_BASE_URL
+        sync: false
+      - key: MPESA_TRANSACTION_TYPE
+        sync: false
+      - key: MPESA_PARTY_B
+        sync: false
 
   - type: web
     name: arcade-game-engine

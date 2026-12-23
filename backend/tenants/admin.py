@@ -1,7 +1,7 @@
 
 from django.contrib import admin
 
-from .models import MajorAccount, PlayerSlot
+from .models import MajorAccount, OwnerAccount, PlayerSlot
 
 
 class PlayerSlotInline(admin.TabularInline):
@@ -22,6 +22,7 @@ class MajorAccountAdmin(admin.ModelAdmin):
         "name",
         "account_code",
         "owner",
+        "owner_account",
         "status",
         "created_at",
     )
@@ -60,3 +61,11 @@ class PlayerSlotAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+
+
+@admin.register(OwnerAccount)
+class OwnerAccountAdmin(admin.ModelAdmin):
+    list_display = ("name", "user", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("name", "user__username")
+    readonly_fields = ("id", "created_at", "updated_at")

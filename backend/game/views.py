@@ -33,6 +33,7 @@ class CurrentGameRoundView(APIView):
                 "detail": "No game round has been created yet.",
             })
 
+        now = timezone.now()
         multiplier = get_display_multiplier(game_round)
 
         # Reveal the final result only after the round has crashed.
@@ -49,6 +50,13 @@ class CurrentGameRoundView(APIView):
                 "scheduled_start_at": (
                     game_round.scheduled_start_at.isoformat()
                     if game_round.scheduled_start_at else None
+                ),
+                "server_time": now.isoformat(),
+                "seconds_until_start": (
+                    max(0.0, (game_round.scheduled_start_at - now).total_seconds())
+                    if game_round.status == GameRound.Status.WAITING
+                    and game_round.scheduled_start_at
+                    else 0.0
                 ),
                 "started_at": (
                     game_round.started_at.isoformat()
@@ -342,5 +350,104 @@ class JackpotListView(APIView):
                     }
                     for jackpot in jackpots
                 ]
+            }
+        )
+
+
+class VirtualBetsView(APIView):
+    """
+    Simulated players' bets for the latest round, for the live bets list.
+
+    Display only: virtual players have no wallet and never move credits.
+    Outcomes are derived from the round (same cash-out rule as real bets).
+    """
+
+    authentication_classes = [DeviceCredentialAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        import random
+
+        from game.models import VirtualBet
+        from game.services import virtual_players
+
+        game_round = GameRound.objects.order_by("-round_number").first()
+
+        if game_round is None or not virtual_players.enabled():
+            return Response({"round_id": None, "bets": [], "virtual_label": virtual_players.labeled()})
+
+        now = timezone.now()
+        current = (
+            get_display_multiplier(game_round)
+            if game_round.status == GameRound.Status.RUNNING
+            else None
+        )
+
+        all_round_bets = list(
+            VirtualBet.objects.filter(game_round=game_round).order_by("id")
+        )
+
+        if all_round_bets:
+            display_rng = random.Random(str(game_round.id))
+            display_count = display_rng.randint(
+                min(3, len(all_round_bets)),
+                min(20, len(all_round_bets)),
+            )
+            selected_bets = display_rng.sample(all_round_bets, display_count)
+            selected_bets.sort(key=lambda bet: (-bet.stake, bet.display_name))
+        else:
+            selected_bets = []
+
+        # Generate stable display IDs for this round. Every client receives
+        # the same IDs, and IDs are unique within the selected round list.
+        id_rng = random.Random(f"{game_round.id}:virtual-display-ids")
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        display_ids = {}
+
+        for bet in selected_bets:
+            while True:
+                length = id_rng.randint(4, 8)
+                characters = [
+                    id_rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+                    id_rng.choice("0123456789"),
+                ]
+                characters.extend(
+                    id_rng.choice(alphabet) for _ in range(length - 2)
+                )
+                id_rng.shuffle(characters)
+                display_id = "".join(characters)
+                if display_id not in display_ids.values():
+                    display_ids[bet.id] = display_id
+                    break
+
+        bets = []
+        for bet in selected_bets:
+            if not virtual_players.is_visible(bet, game_round, now):
+                continue
+
+            status, multiplier, payout = virtual_players.outcome(bet, game_round, current)
+            display_id = display_ids[bet.id]
+            bets.append(
+                {
+                    "id": str(bet.id),
+                    "name": display_id,
+                    "display_id": display_id,
+                    "avatar_color": bet.avatar_color,
+                    "profile": bet.profile,
+                    "stake": str(bet.stake),
+                    "status": status,
+                    "multiplier": str(multiplier) if multiplier is not None else None,
+                    "payout": str(payout) if payout is not None else None,
+                    "virtual": True,
+                }
+            )
+
+        return Response(
+            {
+                "round_id": str(game_round.id),
+                "round_number": game_round.round_number,
+                "status": game_round.status,
+                "virtual_label": virtual_players.labeled(),
+                "bets": bets,
             }
         )

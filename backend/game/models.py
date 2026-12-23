@@ -258,3 +258,53 @@ class JackpotAdjustment(models.Model):
 
     def __str__(self):
         return f"{self.jackpot.code}: {self.previous_amount} -> {self.new_amount}"
+
+class VirtualBet(models.Model):
+    """
+    A simulated player's bet in one round (display only).
+
+    Virtual players never own a wallet and never move credits: no ledger
+    entry, no reserve, no jackpot. Their outcome is not stored; it is worked
+    out from the round (see game.services.virtual_players), so every client
+    sees the same thing.
+    """
+
+    class Profile(models.TextChoices):
+        CAUTIOUS = "CAUTIOUS", "Cautious"
+        BALANCED = "BALANCED", "Balanced"
+        RISKY = "RISKY", "Risky"
+        WHALE = "WHALE", "High roller"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    game_round = models.ForeignKey(
+        GameRound,
+        on_delete=models.CASCADE,
+        related_name="virtual_bets",
+    )
+
+    display_name = models.CharField(max_length=40)
+    avatar_color = models.CharField(max_length=7)
+    profile = models.CharField(max_length=10, choices=Profile.choices)
+
+    stake = models.DecimalField(max_digits=10, decimal_places=2)
+
+    # The multiplier this player cashes out at. Null = never cashes out (loses).
+    target_multiplier = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # When, within the betting window, this player's bet appears.
+    placed_offset_ms = models.PositiveIntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-stake", "display_name"]
+        indexes = [models.Index(fields=["game_round"])]
+
+    def __str__(self):
+        return f"{self.display_name} {self.stake}"

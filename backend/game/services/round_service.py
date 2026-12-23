@@ -1,4 +1,6 @@
 
+from datetime import timedelta
+
 import secrets
 from decimal import Decimal, ROUND_DOWN
 
@@ -11,6 +13,7 @@ from game.models import GameRound
 MIN_CRASH_MULTIPLIER = Decimal("1.0100")
 MAX_CRASH_MULTIPLIER = Decimal("100.0000")
 MULTIPLIER_PRECISION = Decimal("0.0001")
+BETTING_WINDOW_SECONDS = 5
 
 
 
@@ -59,13 +62,19 @@ def create_waiting_round():
     )
 
     next_number = 1 if latest is None else latest.round_number + 1
+    now = timezone.now()
 
-    return GameRound.objects.create(
+    game_round = GameRound.objects.create(
         round_number=next_number,
         status=GameRound.Status.WAITING,
-        scheduled_start_at=timezone.now(),
+        scheduled_start_at=now + timedelta(seconds=BETTING_WINDOW_SECONDS),
         final_multiplier=generate_crash_multiplier(),
     )
+
+    from game.services.virtual_players import create_for_round
+    create_for_round(game_round)
+
+    return game_round
 
 
 

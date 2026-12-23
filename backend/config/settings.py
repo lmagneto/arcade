@@ -119,7 +119,11 @@ if database_url:
             "HOST": parsed_database_url.hostname,
             "PORT": str(parsed_database_url.port or 5432),
             "OPTIONS": {
-                "sslmode": "require",
+                "sslmode": (
+                    "disable"
+                    if parsed_database_url.hostname in {"127.0.0.1", "localhost"}
+                    else "require"
+               ),
             },
         }
     }
@@ -133,7 +137,11 @@ else:
             "HOST": os.getenv("DB_HOST", "127.0.0.1"),
             "PORT": os.getenv("DB_PORT", "5432"),
             "OPTIONS": {
-                "sslmode": "require",
+                "sslmode": (
+                    "disable"
+                    if os.getenv("DB_HOST", "127.0.0.1") in {"127.0.0.1", "localhost"}
+                    else "require"
+               ),
             },
         }
     }
@@ -212,3 +220,12 @@ REST_FRAMEWORK = {
         "pairing_status": "60/minute",
     },
 }
+
+# Production HTTPS settings behind Cloudflare Tunnel
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+CSRF_TRUSTED_ORIGINS = [
+    "https://arcade.mdmit.win",
+]

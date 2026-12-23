@@ -12,6 +12,13 @@ class Wallet(models.Model):
         default=uuid.uuid4,
         editable=False,
     )
+    owner_account = models.OneToOneField(
+        "tenants.OwnerAccount",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="wallet",
+    )
     major_account = models.OneToOneField(
         "tenants.MajorAccount",
         on_delete=models.PROTECT,
@@ -45,19 +52,28 @@ class Wallet(models.Model):
             models.CheckConstraint(
                 condition=(
                     Q(
+                        owner_account__isnull=True,
                         major_account__isnull=False,
                         player_slot__isnull=True,
                         platform_reserve=False,
                     )
                     | Q(
+                        owner_account__isnull=True,
                         major_account__isnull=True,
                         player_slot__isnull=False,
                         platform_reserve=False,
                     )
                     | Q(
+                        owner_account__isnull=True,
                         major_account__isnull=True,
                         player_slot__isnull=True,
                         platform_reserve=True,
+                    )
+                    | Q(
+                        owner_account__isnull=False,
+                        major_account__isnull=True,
+                        player_slot__isnull=True,
+                        platform_reserve=False,
                     )
                 ),
                 name="wallet_exactly_one_owner",
@@ -81,7 +97,7 @@ class Wallet(models.Model):
         if self.platform_reserve:
             return "Platform virtual-credit reserve"
 
-        owner = self.major_account or self.player_slot
+        owner = self.owner_account or self.major_account or self.player_slot
         return f"Wallet for {owner}"
 
 
@@ -93,6 +109,7 @@ class LedgerTransaction(models.Model):
         RELEASE = "RELEASE", "Reservation release"
         SETTLEMENT = "SETTLEMENT", "Game settlement"
         ADJUSTMENT = "ADJUSTMENT", "Administrative adjustment"
+        TRANSFER = "TRANSFER", "Inter-account transfer"
 
     id = models.UUIDField(
         primary_key=True,
@@ -167,3 +184,36 @@ class LedgerEntry(models.Model):
 
     def __str__(self):
         return f"{self.direction} {self.amount}"
+
+
+class SubscriptionPayment(models.Model):
+    """An owner's M-PESA payment for a block of credits."""
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Waiting for payment"
+        PAID = "PAID", "Paid, credits not yet moved"
+        COMPLETED = "COMPLETED", "Completed"
+        FAILED = "FAILED", "Failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner_account = models.ForeignKey(
+        "tenants.OwnerAccount",
+        on_delete=models.PROTECT,
+        related_name="subscription_payments",
+    )
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    fund_amount = models.DecimalField(max_digits=18, decimal_places=2)
+    fee_amount = models.PositiveIntegerField()
+    phone = models.CharField(max_length=12)
+    provider = models.CharField(max_length=10, default="daraja")
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING
+    )
+    merchant_request_id = models.CharField(max_length=100, blank=True)
+    checkout_request_id = models.CharField(
+        max_length=100, null=True, blank=True, unique=True
+    )
+    mpesa_receipt = models.CharField(max_length=30, blank=True)
+    result_desc = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)

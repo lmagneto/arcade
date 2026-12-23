@@ -17,6 +17,8 @@ import {
   type PlayerBetInfo,
   fetchPlayerStations,
   fetchCurrentBets,
+  fetchVirtualBets,
+  type VirtualBetInfo,
   syncPlayerStations,
 } from "./api";
 
@@ -115,6 +117,8 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [players, setPlayers] = useState<PlayerStation[]>([]);
   const [bets, setBets] = useState<PlayerBetInfo[]>([]);
+  const [virtualBets, setVirtualBets] = useState<VirtualBetInfo[]>([]);
+  const [virtualRoundId, setVirtualRoundId] = useState<string | null>(null);
   const [jackpots, setJackpots] = useState<JackpotInfo[]>([]);
   const [mouseEvents, setMouseEvents] = useState<
   Record<
@@ -477,12 +481,22 @@ useEffect(() => {
 
     setPlayers(stations.players);
     setBets(current.bets);
+
+    try {
+      const virtual = await fetchVirtualBets(deviceCredential);
+      setVirtualBets(virtual.bets);
+      setVirtualRoundId(virtual.round_id);
+    } catch (error) {
+      console.error("Unable to retrieve virtual bets:", error);
+    }
   }, [deviceCredential]);
 
   useEffect(() => {
     if (!deviceCredential) {
       setPlayers([]);
       setBets([]);
+      setVirtualBets([]);
+      setVirtualRoundId(null);
       return;
     }
 

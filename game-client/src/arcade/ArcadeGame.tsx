@@ -4,6 +4,7 @@ import type {
   EngineHealth,
   PlayerBetInfo,
   PlayerStation,
+  VirtualBetInfo,
 } from '../api';
 import { GameScreen } from './components/GameScreen';
 import { useServerRound } from './round/useServerRound';
@@ -113,6 +114,8 @@ interface Props {
   round: CurrentRound | null;
   players: PlayerStation[];
   bets: PlayerBetInfo[];
+  virtualBets: VirtualBetInfo[];
+  virtualRoundId: string | null;
   jackpots: JackpotInfo[];
   deviceCredential: string;
   onRefresh: () => Promise<void>;
@@ -125,6 +128,8 @@ export function ArcadeGame({
   round,
   players,
   bets,
+  virtualBets,
+  virtualRoundId,
   jackpots,
   deviceCredential,
   onRefresh,
@@ -157,10 +162,20 @@ export function ArcadeGame({
     [players, mouseEvents, views, state.multiplier],
   );
 
-  const roundPlayers = useMemo(
-    () => toRoundPlayers(players, views),
-    [players, views],
-  );
+  const roundPlayers = useMemo(() => {
+    const realPlayers = toRoundPlayers(players, views);
+
+    const displayedVirtualPlayers =
+      round?.id && virtualRoundId === round.id
+        ? virtualBets.map((bet) => ({
+            id: `virtual-${bet.id}`,
+            name: bet.profile || bet.name,
+            bet: Number(bet.stake) || 0,
+          }))
+        : [];
+
+    return [...realPlayers, ...displayedVirtualPlayers];
+  }, [players, views, virtualBets, virtualRoundId, round?.id]);
 
   const notice = health && !health.healthy
     ? health.status === 'STARTING'

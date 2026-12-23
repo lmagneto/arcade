@@ -8,6 +8,7 @@ from game.views import (
     GameEngineHealthView,
     JackpotListView,
     PlaceBetView,
+    VirtualBetsView,
 )
 
 app_name = "game"
@@ -27,4 +28,5 @@ urlpatterns = [
     path("bets/cash-out/", CashOutBetView.as_view(), name="cash-out-bet"),
     path("bets/current/", CurrentBetsView.as_view(), name="current-bets"),
     path("jackpots/", JackpotListView.as_view(), name="jackpot-list"),
+    path("virtual-bets/", VirtualBetsView.as_view(), name="virtual-bets"),
 ]

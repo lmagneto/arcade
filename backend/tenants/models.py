@@ -6,6 +6,30 @@ from django.db import models
 from django.db.models import Q
 
 
+class OwnerAccount(models.Model):
+    """Sits between the platform and its major accounts."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        SUSPENDED = "SUSPENDED", "Suspended"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="owner_account",
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.ACTIVE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.name
+
+
 class MajorAccount(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -26,6 +50,13 @@ class MajorAccount(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="owned_major_accounts",
+    )
+    owner_account = models.ForeignKey(
+        OwnerAccount,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="major_accounts",
     )
     status = models.CharField(
         max_length=20,

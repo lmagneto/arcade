@@ -5,6 +5,7 @@ from django.db import models
 class User(AbstractUser):
     class Role(models.TextChoices):
         PLATFORM_ADMIN = "PLATFORM_ADMIN", "Platform Administrator"
+        OWNER = "OWNER", "Owner Account"
         MAJOR_OWNER = "MAJOR_OWNER", "Major Account Owner"
         PLAYER = "PLAYER", "Player"
 

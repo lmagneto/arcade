@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import {
   ArrowDownLeft,
-  ArrowUpRight,
   CircleDollarSign,
   Copy,
   KeyRound,
@@ -24,16 +23,16 @@ import {
 import {
   changePassword,
   refreshAccessToken,
-  createPlatformMajorAccount,
+  createPlatformOwnerAccount,
   getMajorAccounts,
   getMajorAccountPlayers,
-  getPlatformMajorAccounts,
+  getPlatformOwnerAccounts,
   getPlatformReserve,
   getPlatformTransactions,
   issuePlatformCredits,
   allocatePlatformCredits,
   login,
-  resetMajorOwnerPassword,
+  resetOwnerAccountPassword,
   transferPlayerCredits,
   type MajorAccount,
   type ManagedPlayer,
@@ -42,6 +41,8 @@ import {
   type PlatformTransaction,
   claimPCPairing,
 } from "./api";
+
+import OwnerDashboard from "./OwnerDashboard";
 
 function App() {
   // Authentication
@@ -126,19 +127,15 @@ const [authInitializing, setAuthInitializing] = useState(true);
   const [accounts, setAccounts] = useState<MajorAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [players, setPlayers] = useState<ManagedPlayer[]>([]);
-  const [selectedPlayerId, setSelectedPlayerId] = useState("");
-  const [direction, setDirection] = useState<"CREDIT" | "DEBIT">("CREDIT");
-  const [amount, setAmount] = useState("");
   const [transferring, setTransferring] = useState(false);
+  const [playerAmounts, setPlayerAmounts] = useState<Record<string, string>>({});
   const [pairingCode, setPairingCode] = useState("");
+  const [showDeviceLink, setShowDeviceLink] = useState(false);
 const [linkingPC, setLinkingPC] = useState(false);
   const selectedAccount = accounts.find(
     (account) => account.id === selectedAccountId,
   );
 
-  const selectedPlayer = players.find(
-    (player) => player.id === selectedPlayerId,
-  );
 
   useEffect(() => {
     document.title = "ARCADE | Account Management";
@@ -158,8 +155,6 @@ const [linkingPC, setLinkingPC] = useState(false);
     setAccounts([]);
     setSelectedAccountId("");
     setPlayers([]);
-    setSelectedPlayerId("");
-    setAmount("");
   }
 
   function clearPlatformDashboard() {
@@ -186,8 +181,7 @@ const [linkingPC, setLinkingPC] = useState(false);
       await loadPlayers(token, firstAccount.id);
     } else {
       setPlayers([]);
-      setSelectedPlayerId("");
-    }
+      }
   }
 
   async function loadPlayers(token: string, accountId: string) {
@@ -195,11 +189,6 @@ const [linkingPC, setLinkingPC] = useState(false);
 
     setPlayers(result.players);
 
-    const firstActive = result.players.find(
-      (player) => player.status === "ACTIVE",
-    );
-
-    setSelectedPlayerId(firstActive?.id ?? "");
   }
 
   // ==========================================
@@ -207,7 +196,7 @@ const [linkingPC, setLinkingPC] = useState(false);
   // ==========================================
 
   async function loadPlatformAccounts(token: string) {
-    const result = await getPlatformMajorAccounts(token);
+    const result = await getPlatformOwnerAccounts(token);
     setPlatformAccounts(result.accounts);
   }
 
@@ -263,6 +252,8 @@ useEffect(() => {
           loadPlatformAccounts(result.access),
           loadPlatformFinance(result.access),
         ]);
+      } else if (savedRole === "OWNER") {
+        return; // OwnerDashboard loads its own data.
       } else if (savedRole === "MAJOR_OWNER") {
         await loadAccounts(result.access);
       } else {
@@ -359,6 +350,10 @@ setPassword("");
         ]);
 
         setMessage("Platform administrator signed in successfully.");
+      } else if (result.role === "OWNER") {
+        clearPlatformDashboard();
+        clearOwnerDashboard();
+        setMessage("");
       } else if (result.role === "MAJOR_OWNER") {
         clearPlatformDashboard();
         await loadAccounts(result.access);
@@ -470,7 +465,7 @@ setPassword("");
     clearTemporaryPassword();
 
     try {
-      const result = await createPlatformMajorAccount(
+      const result = await createPlatformOwnerAccount(
         accessToken,
         accountName.trim(),
         ownerUsername.trim(),
@@ -517,7 +512,7 @@ setPassword("");
     clearTemporaryPassword();
 
     try {
-      const result = await resetMajorOwnerPassword(
+      const result = await resetOwnerAccountPassword(
         accessToken,
         account.id,
       );
@@ -609,7 +604,7 @@ setPassword("");
 
     if (!allocationAccountId) {
       setError(true);
-      setMessage("Select a major account.");
+      setMessage("Select an owner account.");
       return;
     }
 
@@ -694,30 +689,11 @@ setPassword("");
     }
   }
 
-  async function handleAccountChange(accountId: string) {
-    setSelectedAccountId(accountId);
-    setMessage("");
-    setError(false);
-    setLoading(true);
-
-    try {
-      await loadPlayers(accessToken, accountId);
-    } catch (err) {
-      setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Unable to load players.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
 
 async function refreshOwnerData() {
   if (!accessToken) return;
 
   setLoading(true);
-  setMessage("");
-  setError(false);
 
   try {
     const result = await getMajorAccounts(accessToken);
@@ -739,16 +715,9 @@ async function refreshOwnerData() {
       await loadPlayers(accessToken, accountToLoad);
     } else {
       setPlayers([]);
-      setSelectedPlayerId("");
     }
-
-    setMessage("Account details and balances refreshed.");
-
   } catch (err) {
-    setError(true);
-    setMessage(
-      err instanceof Error ? err.message : "Refresh failed.",
-    );
+    console.error("Silent owner refresh failed:", err);
   } finally {
     setLoading(false);
   }
@@ -758,22 +727,27 @@ async function refreshOwnerData() {
   // Transfer virtual credits
   // ==========================================
 
-  async function handleTransfer(
-    event: React.FormEvent<HTMLFormElement>,
+  async function handlePlayerWalletTransfer(
+    playerId: string,
+    transferDirection: "CREDIT" | "DEBIT",
+    transferAmount: string,
   ) {
-    event.preventDefault();
-
-    if (!selectedAccountId || !selectedPlayerId) {
+    if (!selectedAccountId) {
       setError(true);
-      setMessage("Select a major account and an active player.");
+      setMessage("Select a major account before transferring credits.");
       return;
     }
 
-    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    const player = players.find((item) => item.id === playerId);
+    if (!player || player.status !== "ACTIVE") {
       setError(true);
-      setMessage(
-        "Enter an amount greater than zero with up to 2 decimal places.",
-      );
+      setMessage("Only active players can receive or return credits.");
+      return;
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(transferAmount) || Number(transferAmount) <= 0) {
+      setError(true);
+      setMessage("Enter an amount greater than zero with up to 2 decimal places.");
       return;
     }
 
@@ -785,22 +759,21 @@ async function refreshOwnerData() {
       const result = await transferPlayerCredits(
         accessToken,
         selectedAccountId,
-        selectedPlayerId,
-        direction,
-        amount,
+        playerId,
+        transferDirection,
+        transferAmount,
       );
 
       setMessage(`${result.detail} Reference: ${result.reference}`);
-      setAmount("");
+
+      setPlayerAmounts((current) => ({ ...current, [playerId]: "" }));
 
       const accountResult = await getMajorAccounts(accessToken);
       setAccounts(accountResult.accounts);
       await loadPlayers(accessToken, selectedAccountId);
     } catch (err) {
       setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Transfer failed.",
-      );
+      setMessage(err instanceof Error ? err.message : "Transfer failed.");
     } finally {
       setTransferring(false);
     }
@@ -1178,8 +1151,8 @@ if (role === "PLATFORM_ADMIN") {
                 type="button"
                 onClick={refreshPlatformAccounts}
                 disabled={loading || creatingAccount || !!resettingAccountId}
-                aria-label="Refresh major accounts"
-                title="Refresh major accounts"
+                aria-label="Refresh owner accounts"
+                title="Refresh owner accounts"
               >
                 <RefreshCw size={18} />
               </button>
@@ -1199,8 +1172,8 @@ if (role === "PLATFORM_ADMIN") {
         <section className="welcome-section">
           <div>
             <span className="eyebrow">PLATFORM CONTROL</span>
-            <h1>Major-account management</h1>
-            <p>Create accounts and manage account-owner access.</p>
+            <h1>Owner-account management</h1>
+            <p>Create owner accounts and fund them.</p>
           </div>
 
           <span className="virtual-badge">
@@ -1212,7 +1185,7 @@ if (role === "PLATFORM_ADMIN") {
         <section className="summary-grid">
           <article className="summary-card">
             <Wallet size={21} />
-            <span>Total major accounts</span>
+            <span>Total owner accounts</span>
             <strong>{platformAccounts.length}</strong>
           </article>
 
@@ -1344,13 +1317,13 @@ if (role === "PLATFORM_ADMIN") {
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">CREDIT ALLOCATION</span>
-                <h2>Allocate to major account</h2>
+                <h2>Fund owner account</h2>
               </div>
               <ArrowDownLeft size={20} />
             </div>
 
             <p>
-              Move credits from the platform reserve to an active major
+              Move credits from the platform reserve to an active owner
               account.
             </p>
 
@@ -1359,7 +1332,7 @@ if (role === "PLATFORM_ADMIN") {
               className="management-form"
             >
               <label className="credential-field">
-                Major account
+                Owner account
                 <select
                   value={allocationAccountId}
                   onChange={(event) =>
@@ -1368,7 +1341,7 @@ if (role === "PLATFORM_ADMIN") {
                   required
                   disabled={allocatingCredits || loading}
                 >
-                  <option value="">Select a major account</option>
+                  <option value="">Select an owner account</option>
                   {platformAccounts
                     .filter((account) => account.status === "ACTIVE")
                     .map((account) => (
@@ -1554,7 +1527,7 @@ if (role === "PLATFORM_ADMIN") {
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">ACCOUNT DIRECTORY</span>
-                <h2>Major accounts</h2>
+                <h2>Owner accounts</h2>
               </div>
               <span className="slot-count">
                 {platformAccounts.length} accounts
@@ -1564,7 +1537,7 @@ if (role === "PLATFORM_ADMIN") {
             <StatusMessage />
 
             {platformAccounts.length === 0 ? (
-              <p>No major accounts found. Create one using the form.</p>
+              <p>No owner accounts yet. Create one using the form.</p>
             ) : (
               <div className="account-list">
                 {platformAccounts.map((account) => (
@@ -1616,7 +1589,7 @@ if (role === "PLATFORM_ADMIN") {
             <div className="panel-heading">
               <div>
                 <span className="eyebrow">NEW ACCOUNT</span>
-                <h2>Create major account</h2>
+                <h2>Create owner account</h2>
               </div>
               <Plus size={20} />
             </div>
@@ -1631,7 +1604,7 @@ if (role === "PLATFORM_ADMIN") {
               className="management-form"
             >
               <label className="credential-field">
-                Major-account name
+                Owner-account name
                 <input
                   value={accountName}
                   onChange={(event) => setAccountName(event.target.value)}
@@ -1678,7 +1651,7 @@ if (role === "PLATFORM_ADMIN") {
               >
                 {creatingAccount
                   ? "Creating account..."
-                  : "Create major account"}
+                  : "Create owner account"}
               </button>
             </form>
           </aside>
@@ -1767,6 +1740,10 @@ if (role === "PLATFORM_ADMIN") {
   // Major-account owner dashboard
   // ==========================================
 
+  if (role === "OWNER") {
+    return <OwnerDashboard accessToken={accessToken} onLogout={logout} />;
+  }
+
   if (role !== "MAJOR_OWNER") {
     return (
       <main className="app-shell auth-shell">
@@ -1782,10 +1759,10 @@ if (role === "PLATFORM_ADMIN") {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell major-owner-shell">
        <BrandHeader
-        accountName={selectedAccount?.name || "Major Account"}
-        accountType="MAJOR ACCOUNT OWNER"
+        accountName="ARCADE"
+        accountType=""
         actions={
           <div className="header-actions">
             <button
@@ -1813,10 +1790,38 @@ if (role === "PLATFORM_ADMIN") {
 
       
 
-      <section className="summary-grid">
+      <section className="summary-grid owner-device-tools">
+        <button
+          type="button"
+          className="owner-device-toggle"
+          aria-expanded={showDeviceLink}
+          aria-label={showDeviceLink ? "Hide device linking" : "Show device linking"}
+          onClick={() => setShowDeviceLink((current) => !current)}
+        >
+          <Plus size={22} />
+        </button>
+      <div className="owner-account-profile">
+        {selectedAccount ? (
+          <>
+            <span className="account-icon"><Wallet size={20} /></span>
+            <span className="owner-account-info">
+              <span className="owner-account-heading">
+                <strong>{selectedAccount.name}</strong>
+                <small>{selectedAccount.status}</small>
+              </span>
+              <strong className="owner-account-balance">
+                {selectedAccount.wallet_balance}
+              </strong>
+            </span>
+          </>
+        ) : (
+          <span className="owner-account-empty">No major account assigned</span>
+        )}
+      </div>
 
-        
-           <section className="management-panel pc-link-panel">
+
+        {showDeviceLink && (
+          <section className="management-panel pc-link-panel">
         <div className="panel-heading">
           <div>
             <span className="eyebrow">DEVICE MANAGEMENT</span>
@@ -1859,235 +1864,94 @@ if (role === "PLATFORM_ADMIN") {
           </button>
         </form>
       </section>
+        )}
       </section>
 
-  
-
       <section className="management-layout">
-        <div className="management-panel">
-          <div className="panel-heading">
-            <div>
-              <span className="eyebrow">YOUR ACCOUNTS</span>
-              <h2>Select major account</h2>
-            </div>
-          </div>
-
-          {accounts.length === 0 ? (
-            <p>No major accounts are assigned to this user.</p>
-          ) : (
-            <div className="account-list">
-              {accounts.map((account) => (
-                <button
-                  key={account.id}
-                  type="button"
-                  className={`account-row ${
-                    selectedAccountId === account.id ? "selected" : ""
-                  }`}
-                  onClick={() => handleAccountChange(account.id)}
-                  disabled={loading || transferring}
-                >
-                  <span className="account-icon">
-                    <Wallet size={20} />
-                  </span>
-
-                  <span className="account-details">
-                    <strong>{account.name}</strong>
-                    <small>{account.status}</small>
-                  </span>
-
-                  <span className="account-balance">
-                    {account.wallet_balance}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
+        <div className="management-panel player-wallet-panel">
           <div className="panel-heading players-heading">
             <div>
               <span className="eyebrow">PLAYER WALLETS</span>
-              <h2>Select a player</h2>
             </div>
-            <span className="slot-count">{players.length} slots</span>
           </div>
 
-          <div className="player-list">
-            {players.map((player) => (
-              <button
-                key={player.id}
-                type="button"
-                className={`player-row ${
-                  selectedPlayerId === player.id ? "selected" : ""
-                }`}
-                onClick={() => setSelectedPlayerId(player.id)}
-                disabled={
-                  player.status !== "ACTIVE" || loading || transferring
-                }
-              >
-                <span className="player-avatar">{player.slot_number}</span>
+          <div className="player-wallet-table-wrap">
+            <table className="player-wallet-table">
+              <thead>
+                <tr>
+                  <th aria-label="Deduct credits">−</th>
+                  <th>Amount</th>
+                  <th>Player</th>
+                  <th>Wallet balance</th>
+                  <th aria-label="Add credits">+</th>
+                </tr>
+              </thead>
+              <tbody>
+                {players.filter((player) => player.status === "ACTIVE").map((player) => (
+                  <tr key={player.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="wallet-action-button wallet-debit-button"
+                        aria-label={`Deduct credits from ${player.display_name}`}
+                        title={`Deduct credits from ${player.display_name}`}
+                        disabled={transferring || loading || !selectedAccountId || !playerAmounts[player.id]}
+                        onClick={() => handlePlayerWalletTransfer(player.id, "DEBIT", playerAmounts[player.id] ?? "")}
+                      >
+                        −
+                      </button>
+                    </td>
+                    <td>
+                      <input
+                        className="wallet-amount-input"
+                        type="number"
+                        inputMode="decimal"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="Amount"
+                        aria-label={`Transfer amount for ${player.display_name}`}
+                        value={playerAmounts[player.id] ?? ""}
+                        onChange={(event) => setPlayerAmounts((current) => ({ ...current, [player.id]: event.target.value }))}
+                        disabled={transferring || loading}
+                      />
+                    </td>
+                    <td>
+                      <div className="wallet-player-identity">
+                        <span className="player-avatar">{player.slot_number}</span>
+                        <span>
+                          <strong>{player.display_name}</strong>
+                          <small>ACTIVE</small>
+                          <span className="mobile-wallet-balance">{player.wallet_balance}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="wallet-balance-cell">{player.wallet_balance}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="wallet-action-button wallet-credit-button"
+                        aria-label={`Add credits to ${player.display_name}`}
+                        title={`Add credits to ${player.display_name}`}
+                        disabled={transferring || loading || !selectedAccountId || !playerAmounts[player.id]}
+                        onClick={() => handlePlayerWalletTransfer(player.id, "CREDIT", playerAmounts[player.id] ?? "")}
+                      >
+                        +
+                      </button>
+                    </td>
+                  </tr>
+                ))}
 
-                <span className="player-details">
-                  <strong>{player.display_name}</strong>
-                  <small>{player.status}</small>
-                </span>
-
-                <span className="player-balance">
-                  <CircleDollarSign size={14} />
-                  {player.wallet_balance}
-                </span>
-              </button>
-            ))}
+                {players.filter((player) => player.status === "ACTIVE").length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="wallet-empty-state">
+                      No active players are available for wallet transfers.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
-
-        <aside className="management-panel transfer-panel">
-          <div className="panel-heading">
-            <div>
-              <span className="eyebrow">WALLET TRANSFER</span>
-              <h2>Manage credits</h2>
-            </div>
-          </div>
-
-          <div className="selected-player-card">
-            <span className="player-avatar large">
-              {selectedPlayer?.slot_number ?? "—"}
-            </span>
-
-            <div>
-              <span>Selected player</span>
-              <strong>
-                {selectedPlayer?.display_name ?? "Select a player"}
-              </strong>
-              <small>
-                Balance: {selectedPlayer?.wallet_balance ?? "—"}
-              </small>
-            </div>
-          </div>
-
-          <form onSubmit={handleTransfer} className="management-form">
-            <label className="credential-field">
-              Transfer direction
-              <select
-                value={direction}
-                onChange={(event) =>
-                  setDirection(event.target.value as "CREDIT" | "DEBIT")
-                }
-                disabled={transferring}
-              >
-                <option value="CREDIT">
-                  Credit player from major account
-                </option>
-                <option value="DEBIT">
-                  Return credits to major account
-                </option>
-              </select>
-            </label>
-
-            <label className="credential-field">
-              Amount
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder="e.g. 100.00"
-                required
-                disabled={transferring}
-              />
-            </label>
-
-            <div className="transfer-note">
-              {direction === "CREDIT" ? (
-                <>
-                  <ArrowDownLeft size={17} />
-                  <span>
-                    Credits move from your account to the selected player.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <ArrowUpRight size={17} />
-                  <span>
-                    Credits move from the selected player back to your account.
-                  </span>
-                </>
-              )}
-            </div>
-
-            <StatusMessage />
-
-            <button
-              className="primary-button"
-              type="submit"
-              disabled={
-                transferring ||
-                loading ||
-                !selectedAccountId ||
-                !selectedPlayerId ||
-                selectedPlayer?.status !== "ACTIVE"
-              }
-            >
-              {transferring
-                ? "Processing transfer..."
-                : direction === "CREDIT"
-                  ? "Credit player"
-                  : "Return credits"}
-            </button>
-          </form>
-
-{/*       
-<form
-  onSubmit={handleReturnCredits}
- className="management-form"
->
-  <div className="panel-heading">
-    <div>
-      <span className="eyebrow">RESERVE RETURN</span>
-      <h2>Return credits to platform</h2>
-    </div>
-  </div>
-
-  <p>
-    Move available virtual credits from your major account
-    back to the platform reserve.
-  </p>
-
-  <label className="credential-field">
-    Amount to return
-    <input
-      type="number"
-      inputMode="decimal"
-      min="0.01"
-      step="0.01"
-      value={returnAmount}
-      onChange={(event) => setReturnAmount(event.target.value)}
-      placeholder="e.g. 100.00"
-      required
-      disabled={returningCredits || loading || transferring}
-    />
-  </label>
-
-  <button
-    className="primary-button"
-    type="submit"
-    disabled={
-      returningCredits ||
-      transferring ||
-      loading ||
-      !selectedAccountId
-    }
-  >
-    {returningCredits
-      ? "Returning credits..."
-      : "Return to platform reserve"}
-  </button>
-</form>
-*/}
-
-          
-        </aside>
       </section>
 
 

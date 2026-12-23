@@ -8,7 +8,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.permissions import PasswordChangeComplete
 
-from tenants.models import MajorAccount, PlayerSlot
+from tenants.models import MajorAccount, OwnerAccount, PlayerSlot
+from tenants.views import active_owner_account
+from wallets.services import TransferError, transfer_credits
 from wallets.models import Wallet, LedgerTransaction, LedgerEntry
 from django.db.models import Q, Prefetch
 
@@ -373,7 +375,7 @@ class MajorAccountCreditReturnView(APIView):
         )
         description = request.data.get(
             "description",
-            "Return credits to platform reserve",
+            "Return credits to funding account",
         )
 
         if amount is None:
@@ -426,8 +428,14 @@ class MajorAccountCreditReturnView(APIView):
                         status=409,
                     )
 
+                # Credits go back to whoever funds this account: its owner
+                # account, or the reserve for accounts not yet assigned one.
                 reserve_id = Wallet.objects.filter(
-                    platform_reserve=True
+                    **(
+                        {"owner_account": account.owner_account_id}
+                        if account.owner_account_id
+                        else {"platform_reserve": True}
+                    )
                 ).values_list("id", flat=True).first()
 
                 major_wallet_id = Wallet.objects.filter(
@@ -489,7 +497,7 @@ class MajorAccountCreditReturnView(APIView):
                     ),
                     description=(
                         description.strip()
-                        or f"Return credits from {account.name} to platform reserve"
+                        or f"Return credits from {account.name} to funding account"
                     ),
                     created_by=request.user,
                 )
@@ -683,7 +691,69 @@ class PlatformCreditIssuanceView(APIView):
             )
 
 
+def parse_uuid(raw):
+    try:
+        return UUID(str(raw))
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def wallet_id(**owner):
+    return Wallet.objects.filter(**owner).values_list("id", flat=True).first()
+
+
+def run_transfer(request, *, default_description, transaction_type, resolve):
+    """
+    Validate amount/key/description, then move credits. `resolve()` returns
+    (source_wallet_id, destination_wallet_id) and may raise TransferError.
+    """
+    amount = parse_positive_amount(request.data.get("amount"))
+    key = validate_idempotency_key(request.data.get("idempotency_key"))
+    description = request.data.get("description", "")
+
+    if amount is None:
+        return Response(
+            {"detail": "amount must be positive, with at most 2 decimal places."},
+            status=400,
+        )
+    if key is None:
+        return Response(
+            {"detail": "A valid UUID idempotency_key is required."}, status=400
+        )
+    if not isinstance(description, str) or len(description) > 255:
+        return Response(
+            {"detail": "description must be text of at most 255 characters."},
+            status=400,
+        )
+
+    try:
+        with transaction.atomic():
+            source_id, destination_id = resolve()
+            record, source, destination = transfer_credits(
+                source_id=source_id,
+                destination_id=destination_id,
+                amount=amount,
+                idempotency_key=key,
+                transaction_type=transaction_type,
+                description=description.strip() or default_description,
+                user=request.user,
+            )
+    except TransferError as exc:
+        return Response({"detail": exc.detail}, status=exc.status)
+
+    return Response({
+        "detail": "Virtual credits transferred successfully.",
+        "reference": str(record.reference),
+        "transaction_type": record.transaction_type,
+        "amount": str(amount),
+        "source_balance": str(source.available_balance),
+        "destination_balance": str(destination.available_balance),
+    }, status=201)
+
+
 class PlatformCreditAllocationView(APIView):
+    """Platform reserve -> owner account."""
+
     permission_classes = [IsAuthenticated, PasswordChangeComplete]
 
     def post(self, request):
@@ -692,208 +762,169 @@ class PlatformCreditAllocationView(APIView):
                 {"detail": "Platform administrator access is required."},
                 status=403,
             )
+        owner_id = parse_uuid(request.data.get("owner_account_id"))
+        if owner_id is None:
+            return Response(
+                {"detail": "A valid owner_account_id UUID is required."},
+                status=400,
+            )
 
-        raw_account_id = request.data.get("major_account_id")
-        amount = parse_positive_amount(request.data.get("amount"))
-        idempotency_key = validate_idempotency_key(
-            request.data.get("idempotency_key")
+        def resolve():
+            account = OwnerAccount.objects.select_for_update().filter(
+                id=owner_id
+            ).first()
+            if account is None:
+                raise TransferError("Owner account not found.", 404)
+            if account.status != OwnerAccount.Status.ACTIVE:
+                raise TransferError("Owner account is not active.")
+            return (
+                wallet_id(platform_reserve=True),
+                wallet_id(owner_account=account),
+            )
+
+        return run_transfer(
+            request,
+            default_description="Platform funding to owner account",
+            transaction_type=LedgerTransaction.TransactionType.ALLOCATION,
+            resolve=resolve,
         )
-        description = request.data.get(
-            "description",
-            "Platform allocation to major account",
+
+
+def owned_active_major(owner_account, raw_id):
+    account_id = parse_uuid(raw_id)
+    if account_id is None:
+        raise TransferError("A valid major account UUID is required.", 400)
+    account = MajorAccount.objects.select_for_update().filter(
+        id=account_id, owner_account=owner_account
+    ).first()
+    if account is None:
+        raise TransferError("Major account not found.", 404)
+    if account.status != MajorAccount.Status.ACTIVE:
+        raise TransferError("Major account is not active.")
+    return account
+
+
+class OwnerFundMajorAccountView(APIView):
+    """Owner account -> one of its major accounts."""
+
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+
+    def post(self, request):
+        owner_account = active_owner_account(request.user)
+        if owner_account is None:
+            return Response(
+                {"detail": "Active owner account access is required."},
+                status=403,
+            )
+
+        def resolve():
+            account = owned_active_major(
+                owner_account, request.data.get("major_account_id")
+            )
+            return (
+                wallet_id(owner_account=owner_account),
+                wallet_id(major_account=account),
+            )
+
+        return run_transfer(
+            request,
+            default_description="Owner funding to major account",
+            transaction_type=LedgerTransaction.TransactionType.ALLOCATION,
+            resolve=resolve,
         )
 
-        try:
-            account_id = UUID(str(raw_account_id))
-        except (ValueError, TypeError, AttributeError):
+
+class OwnerInterMajorTransferView(APIView):
+    """Between two major accounts under the same owner account."""
+
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+
+    def post(self, request):
+        owner_account = active_owner_account(request.user)
+        if owner_account is None:
             return Response(
-                {"detail": "A valid major_account_id UUID is required."},
-                status=400,
+                {"detail": "Active owner account access is required."},
+                status=403,
             )
 
-        if amount is None:
-            return Response(
-                {
-                    "detail": (
-                        "amount must be positive, with at most "
-                        "2 decimal places."
-                    )
-                },
-                status=400,
+        def resolve():
+            source = owned_active_major(
+                owner_account, request.data.get("source_account_id")
+            )
+            destination = owned_active_major(
+                owner_account, request.data.get("destination_account_id")
+            )
+            return (
+                wallet_id(major_account=source),
+                wallet_id(major_account=destination),
             )
 
-        if idempotency_key is None:
+        return run_transfer(
+            request,
+            default_description="Inter-account transfer",
+            transaction_type=LedgerTransaction.TransactionType.TRANSFER,
+            resolve=resolve,
+        )
+
+
+def wallet_label(wallet):
+    if wallet.platform_reserve:
+        return "Platform reserve"
+    if wallet.owner_account_id:
+        return wallet.owner_account.name
+    if wallet.major_account_id:
+        return wallet.major_account.name
+    slot = wallet.player_slot
+    return f"{slot.major_account.name} - Player {slot.slot_number}"
+
+
+class OwnerTransactionHistoryView(APIView):
+    permission_classes = [IsAuthenticated, PasswordChangeComplete]
+
+    def get(self, request):
+        owner_account = active_owner_account(request.user)
+        if owner_account is None:
             return Response(
-                {"detail": "A valid UUID idempotency_key is required."},
-                status=400,
+                {"detail": "Active owner account access is required."},
+                status=403,
             )
 
-        if not isinstance(description, str) or len(description) > 255:
-            return Response(
-                {"detail": "description must be text of at most 255 characters."},
-                status=400,
+        # Only the owner's own wallet and its major wallets: not player play.
+        mine = LedgerEntry.objects.filter(
+            Q(wallet__owner_account=owner_account)
+            | Q(wallet__major_account__owner_account=owner_account)
+        ).select_related("wallet__owner_account", "wallet__major_account")
+
+        items = (
+            LedgerTransaction.objects.filter(entries__in=mine)
+            .distinct()
+            .select_related("created_by")
+            .prefetch_related(
+                Prefetch("entries", queryset=mine, to_attr="visible")
             )
+            .order_by("-created_at")[:50]
+        )
 
-        try:
-            with transaction.atomic():
-                if LedgerTransaction.objects.filter(
-                    idempotency_key=idempotency_key
-                ).exists():
-                    return Response(
-                        {"detail": "This request key has already been used."},
-                        status=409,
-                    )
-
-                account = MajorAccount.objects.select_for_update().filter(
-                    id=account_id
-                ).first()
-
-                if account is None:
-                    return Response(
-                        {"detail": "Major account not found."},
-                        status=404,
-                    )
-
-                if account.status != MajorAccount.Status.ACTIVE:
-                    return Response(
-                        {"detail": "Major account is not active."},
-                        status=409,
-                    )
-
-                reserve_id = Wallet.objects.filter(
-                    platform_reserve=True
-                ).values_list("id", flat=True).first()
-
-                major_wallet_id = Wallet.objects.filter(
-                    major_account=account
-                ).values_list("id", flat=True).first()
-
-                if reserve_id is None:
-                    return Response(
-                        {"detail": "Platform reserve wallet is missing."},
-                        status=409,
-                    )
-
-                if major_wallet_id is None:
-                    return Response(
-                        {"detail": "Major account wallet is missing."},
-                        status=409,
-                    )
-
-                if reserve_id == major_wallet_id:
-                    return Response(
-                        {"detail": "Invalid wallet configuration."},
-                        status=409,
-                    )
-
-                # Lock wallets in a consistent order to reduce deadlocks.
-                locked_wallets = {
-                    wallet.id: wallet
-                    for wallet in Wallet.objects.select_for_update()
-                    .filter(id__in=[reserve_id, major_wallet_id])
-                    .order_by("id")
-                }
-
-                reserve_wallet = locked_wallets.get(reserve_id)
-                major_wallet = locked_wallets.get(major_wallet_id)
-
-                if reserve_wallet is None or major_wallet is None:
-                    return Response(
-                        {"detail": "A required wallet could not be locked."},
-                        status=409,
-                    )
-
-                if reserve_wallet.available_balance < amount:
-                    return Response(
-                        {
-                            "detail": (
-                                "Insufficient available credits in "
-                                "the platform reserve."
-                            )
-                        },
-                        status=409,
-                    )
-
-                maximum_balance = Decimal("10000000000000000")
-
-                if major_wallet.available_balance + amount >= maximum_balance:
-                    return Response(
-                        {
-                            "detail": (
-                                "Allocation would exceed the major "
-                                "account wallet's maximum balance."
-                            )
-                        },
-                        status=400,
-                    )
-
-                ledger_transaction = LedgerTransaction.objects.create(
-                    idempotency_key=idempotency_key,
-                    transaction_type=(
-                        LedgerTransaction.TransactionType.ALLOCATION
-                    ),
-                    description=(
-                        description.strip()
-                        or f"Allocation to {account.name}"
-                    ),
-                    created_by=request.user,
-                )
-
-                reserve_wallet.available_balance -= amount
-                major_wallet.available_balance += amount
-
-                reserve_wallet.save(
-                    update_fields=["available_balance", "updated_at"]
-                )
-                major_wallet.save(
-                    update_fields=["available_balance", "updated_at"]
-                )
-
-                # Balanced double-entry transfer.
-                LedgerEntry.objects.create(
-                    transaction=ledger_transaction,
-                    wallet=reserve_wallet,
-                    direction=LedgerEntry.Direction.DEBIT,
-                    amount=amount,
-                )
-
-                LedgerEntry.objects.create(
-                    transaction=ledger_transaction,
-                    wallet=major_wallet,
-                    direction=LedgerEntry.Direction.CREDIT,
-                    amount=amount,
-                )
-
-                return Response(
+        return Response({"transactions": [
+            {
+                "id": str(item.id),
+                "reference": str(item.reference),
+                "transaction_type": item.transaction_type,
+                "description": item.description,
+                "created_by": item.created_by.username,
+                "created_at": item.created_at.isoformat(),
+                "entries": [
                     {
-                        "detail": "Virtual credits allocated successfully.",
-                        "reference": str(ledger_transaction.reference),
-                        "transaction_type": (
-                            ledger_transaction.transaction_type
-                        ),
-                        "major_account_id": str(account.id),
-                        "major_account_name": account.name,
-                        "amount": str(amount),
-                        "reserve_balance": str(
-                            reserve_wallet.available_balance
-                        ),
-                        "major_account_balance": str(
-                            major_wallet.available_balance
-                        ),
-                    },
-                    status=201,
-                )
-
-        except IntegrityError:
-            return Response(
-                {
-                    "detail": (
-                        "The allocation could not be recorded. Check "
-                        "transaction history before retrying."
-                    )
-                },
-                status=409,
-            )
+                        "wallet_id": str(e.wallet_id),
+                        "wallet_name": wallet_label(e.wallet),
+                        "direction": e.direction,
+                        "amount": str(e.amount),
+                    }
+                    for e in item.visible
+                ],
+            }
+            for item in items
+        ]})
 
 
 class PlatformReserveView(APIView):
@@ -959,18 +990,7 @@ class PlatformTransactionHistoryView(APIView):
             for entry in item.entries.all():
                 wallet = entry.wallet
 
-                if wallet.platform_reserve:
-                    wallet_name = "Platform reserve"
-                elif wallet.major_account_id:
-                    wallet_name = (
-                        wallet.major_account.name
-                        if wallet.major_account_id
-                        else "Major account"
-                    )
-                elif wallet.player_slot_id:
-                    wallet_name = f"Player slot {wallet.player_slot_id}"
-                else:
-                    wallet_name = "Unknown wallet"
+                wallet_name = wallet_label(wallet)
 
                 entries.append({
                     "wallet_id": str(wallet.id),
